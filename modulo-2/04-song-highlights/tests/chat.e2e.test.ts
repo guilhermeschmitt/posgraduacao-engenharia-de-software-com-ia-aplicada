@@ -6,6 +6,7 @@ import { unlinkSync, existsSync } from 'node:fs';
 
 describe('Chat de Recomendação Musical - Testes E2E', () => {
   let graph: any;
+  let preferencesService: any;
   let memoryService: any;
   const testDbPath = './test-memory.db';
 
@@ -14,12 +15,18 @@ describe('Chat de Recomendação Musical - Testes E2E', () => {
       unlinkSync(testDbPath);
     }
 
-    const built = await buildGraph();
+    const built = await buildGraph(testDbPath);
     graph = built.graph;
+    preferencesService = built.preferencesService;
     memoryService = built.memoryService;
   });
 
   after(async () => {
+    await preferencesService?.close();
+    await memoryService?.checkpointer.end();
+    await memoryService?.store.stop();
+
+
     if (existsSync(testDbPath)) {
       unlinkSync(testDbPath);
     }
@@ -53,12 +60,10 @@ describe('Chat de Recomendação Musical - Testes E2E', () => {
 
     await new Promise(resolve => setTimeout(resolve, 500));
 
-    const namespace = ['memories', testThreadId];
-    const savedMemories = await memoryService.store.search(namespace, { limit: 10 });
+    const memoriesText = await preferencesService.getBasicInfo(testThreadId);
 
-    assert.ok(savedMemories.length > 0, 'Preferências devem estar salvas');
+    assert.ok(memoriesText, 'Preferências devem estar salvas');
 
-    const memoriesText = savedMemories.map((m: any) => m.value.data).join(' ');
     assert.ok(memoriesText.includes('Alex'), 'Nome deve estar salvo');
   });
 
@@ -87,12 +92,11 @@ describe('Chat de Recomendação Musical - Testes E2E', () => {
 
     await new Promise(resolve => setTimeout(resolve, 500));
 
-    const namespace = ['memories', testThreadId];
-    const savedMemories = await memoryService.store.search(namespace, { limit: 10 });
+    const savedInfo = await preferencesService.getBasicInfo(testThreadId);
 
-    assert.ok(savedMemories.length > 0, 'Memórias devem existir');
+    assert.ok(savedInfo, 'Memórias devem existir');
 
-    const memoriesText = savedMemories.map((m: any) => m.value.data.toLowerCase()).join(' ');
+    const memoriesText = savedInfo.toLowerCase();
     assert.ok(memoriesText.includes('sarah'), 'Nome deve estar salvo');
     assert.ok(
       memoriesText.includes('indie') || memoriesText.includes('eletrônica') || memoriesText.includes('electronic'),
@@ -117,12 +121,10 @@ describe('Chat de Recomendação Musical - Testes E2E', () => {
 
     await new Promise(resolve => setTimeout(resolve, 500));
 
-    const namespace = ['memories', testThreadId];
-    const savedMemories = await memoryService.store.search(namespace, { limit: 10 });
+    const memoriesText = await preferencesService.getBasicInfo(testThreadId);
 
-    assert.ok(savedMemories.length > 0, 'Deve recuperar informações básicas');
+    assert.ok(memoriesText, 'Deve recuperar informações básicas');
 
-    const memoriesText = savedMemories.map((m: any) => m.value.data).join(' ');
     assert.ok(memoriesText.includes('Marcus'), 'Deve incluir nome');
     assert.ok(memoriesText.includes('28'), 'Deve incluir idade');
     assert.ok(
