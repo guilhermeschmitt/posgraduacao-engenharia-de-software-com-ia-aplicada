@@ -183,4 +183,29 @@ describe('Chat de Recomendação Musical - Testes E2E', () => {
 
     assert.ok(hasUserMessage, 'Deve manter histórico da conversa');
   });
+
+  it('Deve resumir a conversa', async () => {
+    const userId = 'test-taylor';
+    const threadId = `${userId}-${Date.now()}`;
+    const config = {
+      configurable: { thread_id: threadId },
+      context: { userId }
+    };
+
+     await graph.invoke(
+      {
+        messages: [
+          new HumanMessage('Oi, sou Taylor e adoro música pop'),
+          new HumanMessage('Sou o Erick!'),
+          new HumanMessage('30 anos'),
+          new HumanMessage('Gosto de Guitarra'),
+          new HumanMessage('Pode recomendar algo animado?'),
+          new HumanMessage('Pode recomendar algo animado?'),
+          new HumanMessage('Pode recomendar algo animado?'),
+        ],
+        userId,
+      },
+      config
+    );
+  });
 });
