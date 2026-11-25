@@ -70,9 +70,11 @@ Instead of manual pattern matching, this project uses **OpenRouter's safeguard m
 
 ### Setup
 
+Requires Node.js >= 24.10 (version used: see `.nvmrc`).
+
 ```bash
-# Install dependencies
-npm install
+# Install dependencies (exact versions from package-lock.json)
+npm ci
 
 # Create .env file
 cp .env.example .env
