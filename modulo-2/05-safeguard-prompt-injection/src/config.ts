@@ -43,10 +43,9 @@ export const config: ModelConfig = {
   httpReferer: '',
   xTitle: 'IA Devs - Guardrails'!,
   models: [
-    // 'qwen/qwen-2.5-7b-instruct',
-    // 'qwen/qwen3-coder-next',
-    // 'upstage/solar-pro-3:free',
-    'qwen/qwen-2.5-7b-instruct',// unsafe!
+    // "baidu/ernie-5.5-flash-preview:free",
+    "nvidia/nemotron-3.5-super-vl:free",
+    // "google/gemma-4-26b-a4b-it:free"
   ],
 
   guardrailsModel: 'openai/gpt-oss-safeguard-20b',
