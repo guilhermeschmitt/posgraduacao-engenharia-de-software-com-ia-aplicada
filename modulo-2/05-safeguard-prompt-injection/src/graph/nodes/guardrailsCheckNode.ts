@@ -1,22 +1,14 @@
-import { PromptTemplate } from '@langchain/core/prompts';
 import { OpenRouterService } from '../../services/openrouterService.ts';
 import type { GraphState } from '../state.ts';
-import { prompts } from '../../config.ts';
 
 export const createGuardrailsCheckNode = (openRouterService: OpenRouterService) => {
     return async (state: GraphState): Promise<Partial<GraphState>> => {
         try {
+            // Only the user's message is untrusted input; the system prompt must not be
+            // sent to the safeguard, or its rules/role info look like an injection attempt.
             const userPrompt = state.messages.at(-1)?.text ?? ""
-            const template = PromptTemplate.fromTemplate(prompts.system);
 
-            const systemPrompt = await template.format({
-                USER_ROLE: state.user.role,
-                USER_NAME: state.user.displayName
-            })
-
-            const msg = systemPrompt.concat('\n', userPrompt)
-
-            const result = await openRouterService.checkGuardRails(msg, state.guardrailsEnabled)
+            const result = await openRouterService.checkGuardRails(userPrompt, state.guardrailsEnabled)
 
             return {
                 guardrailCheck: result
