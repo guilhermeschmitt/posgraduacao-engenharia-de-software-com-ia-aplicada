@@ -34,8 +34,8 @@ export class OpenRouterService {
   }
 
   async generateStructured<T>(
-    userPrompt: string,
     systemPrompt: string,
+    userPrompt: string,
     schema: z.ZodSchema<T>,
   ) {
     try {
@@ -54,7 +54,7 @@ export class OpenRouterService {
       const data = await agent.invoke({ messages });
       return {
         success: true,
-        data: data.structuredResponse,
+        data: data.structuredResponse as T,
       }
     } catch (error) {
       return {
