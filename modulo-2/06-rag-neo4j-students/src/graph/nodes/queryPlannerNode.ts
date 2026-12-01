@@ -15,7 +15,7 @@ export function createQueryPlannerNode(llmClient: OpenRouterService) {
         console.log('⚠️  Failed to analyze query, assuming simple');
         return {
           error,
-          isMultiStep: true
+          isMultiStep: false
         }
       }
 
