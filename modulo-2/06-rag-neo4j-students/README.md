@@ -1,296 +1,122 @@
-# Prompt Chaining Article Generator
+# RAG Neo4j Students — Sales Analytics Reporter
 
-Demonstration of **prompt engineering** with LangChain using structured outputs and conditional edges to generate high-quality technical articles through multiple AI agents reviewing each other.
-
-## 🎯 Goals
-
-This project exemplifies:
-- **Structured Outputs**: Using Zod schemas to prevent hallucinations
-- **Prompt Chaining**: Three-stage pipeline with quality feedback loop
-- **Minimal Code**: Let AI agents review each other instead of complex logic
-- **Real API Testing**: Integration tests with actual OpenRouter calls
-- **Quality Assurance**: Automatic retry until score ≥ 8/10
-
-## Features
-
-- 🎨 **3-Stage Pipeline**: Plan → Draft → Review (with quality loop)
-- 📊 **Structured Validation**: Zod schemas at every step
-- 🔄 **Conditional Edges**: Retry review until quality threshold met
-- 📝 **Template System**: JSON prompts with variable interpolation
-- 🧪 **Real API Tests**: No mocks, actual LLM calls
-- 📁 **Organized Outputs**: `outputs/timestamp-topic/output.md`
+Answers natural-language questions about course sales (EW Academy) by turning them into **Cypher** queries against a **Neo4j** graph, using a LangGraph workflow with automatic query correction and an analytical response.
 
 ## Architecture
 
 ### LangGraph Workflow
 
 ```
-START → plan → draft → review ⟲ (if score < 8) → END
-         ↓       ↓       ↓
-      outline  article  final + scores
+START → extractQuestion → queryPlanner → cypherGenerator → cypherExecutor ─┬→ analyticalResponse → END
+                                                               ↑           │
+                                                               └─ cypherCorrection (on query error,
+                                                                  up to maxCorrectionAttempts)
+```
+
+- **extractQuestion**: pulls the user question out of the messages
+- **queryPlanner**: splits complex questions into sub-questions (`maxSubQuestions`)
+- **cypherGenerator**: generates Cypher from the question + Neo4j schema
+- **cypherExecutor**: runs the query on Neo4j
+- **cypherCorrection**: fixes a failing query and retries
+- **analyticalResponse**: turns the results into an answer with insights and follow-up questions
+
+### Graph model (Neo4j)
+
+```
+(:Student {id, name, email, phone})
+  -[:PURCHASED {status, paymentMethod, paymentDate, amount}]-> (:Course {name, url})
+  -[:PROGRESS {progress}]->                                    (:Course)
 ```
 
 ### Project Structure
 
 ```
+data/
+  ├── courses.json          # Course catalog
+  ├── seed.ts               # Seeds Neo4j (npm run seed)
+  └── seedHelpers.ts        # Fake students/purchases/progress (faker)
 src/
-  ├── config.ts                 # Configuration with env vars
-  ├── index.ts                  # CLI entry point
+  ├── config.ts             # Model, OpenRouter and Neo4j settings
+  ├── index.ts              # Starts the HTTP server and sends a sample question
+  ├── server.ts             # Fastify server (POST /sales)
   ├── graph/
-  │   ├── graph.ts             # StateGraph with conditional edges
-  │   ├── factory.ts           # Graph builder
-  │   └── nodes/
-  │       ├── planNode.ts      # Outline generation (Zod validated)
-  │       ├── draftNode.ts     # Article drafting
-  │       └── reviewNode.ts    # Quality scoring & improvement
-  ├── services/
-  │   └── openrouter-service.ts  # LLM client
-  └── utils/
-      └── prompt-loader.ts     # Template loading & interpolation
-prompts/
-  └── v1/
-      ├── plan.json           # Outline generation prompt
-      ├── draft.json          # Section writing prompt
-      └── review.json         # Quality review prompt
+  │   ├── graph.ts          # StateGraph definition
+  │   ├── factory.ts        # Graph builder (used by langgraph.json)
+  │   └── nodes/            # Workflow nodes
+  ├── prompts/v1/           # Prompts + Zod schemas
+  └── services/
+      ├── neo4jService.ts       # Neo4j access (schema + queries)
+      └── openrouterService.ts  # LLM client (OpenRouter)
 tests/
-  └── article-generator.test.ts  # Real API integration test
-```
-  │   ├── graph.ts          # StateGraph definition with co-located types
-  │   ├── factory.ts        # Graph creation factory
-  │   └── nodes/            # LangGraph nodes (workflow steps)
-  │       ├── outline.node.ts    # Generate article structure + parsing
-  │       ├── research.node.ts   # Research sections in parallel
-  │       ├── write.node.ts      # Write sections + assembly
-  │       └── review.node.ts     # Polish final article
-  ├── services/
-  │   └── openrouter-service.ts  # OpenRouter SDK wrapper (implements LLMClient)
-  └── utils/
-      └── prompt-loader.ts  # Load prompts from template files
-
-prompts/                    # Prompt templates with variables
-  ├── outline.txt           # Section structure generation
-  ├── research.txt          # Research individual sections
-  ├── write-section.txt     # Write section content
-  └── review.txt            # Review and improve
-
-tests/
-  └── article-generator.test.ts  # Graph workflow tests
+  └── sales.e2e.test.ts     # E2E tests (real Neo4j + real LLM)
 ```
 
-## Installation
+## Requirements
+
+- **Node.js >= 24.10** (version used: see `.nvmrc`). TypeScript runs natively, with no build step.
+- **Docker** (to run Neo4j 5.14 + APOC)
+- An **OpenRouter** API key
+
+## Setup
 
 ```bash
-npm install
+# Use the project's Node version (optional, with nvm)
+nvm use
+
+# Install dependencies (exact versions from package-lock.json)
+npm ci
+
+# Create .env file and fill in OPENROUTER_API_KEY (and LANGSMITH_API_KEY if you want tracing)
+cp .env.example .env
+
+# Start Neo4j (Browser: http://localhost:7474, user neo4j / password "password")
+npm run docker:infra:up
+
+# Seed the database
+npm run seed
 ```
 
-## Configuration
-
-Create `.env` file:
-
-```env
-# OpenRouter Configuration (required)
-OPENROUTER_API_KEY=sk-or-v1-...
-OPENROUTER_MODEL=anthropic/claude-3.5-sonnet
-OPENROUTER_HTTP_REFERER=https://your-site.com
-OPENROUTER_X_TITLE=Article Generator
-
-# Model Configuration
-MODEL_TIMEOUT=60000
-MODEL_MAX_RETRIES=3
-
-# Article Configuration
-MIN_SECTIONS=3
-MAX_SECTIONS=8
-TARGET_WORDS_PER_SECTION=200
-
-# Logging
-LOG_LEVEL=info
-```
+> Use `npm ci`, not `npm install`: it installs exactly what is in `package-lock.json`. All dependencies are pinned to exact versions on purpose; LangChain/LangGraph packages must stay compatible with each other (`@langchain/core`, `@langchain/langgraph`, `@langchain/langgraph-sdk` and `@langchain/langgraph-cli`).
 
 ## Usage
 
-### Generate Article
-
 ```bash
-# Using topic flag
-npm run generate -- --topic "Test-Driven Development in TypeScript"
+# Start the server on port 4000 (also sends a sample question on startup)
+npm start
 
-# With custom output path
-npm run generate -- --topic "Docker Best Practices" --output my-article.md
+# Ask a question
+curl -X POST localhost:4000/sales \
+  -H 'Content-Type: application/json' \
+  --data '{"question": "Which courses are commonly bought together?"}'
+
+# Open the graph in LangGraph Studio (local CLI, no npx download)
+npm run langgraph:serve
+
+# Run the E2E tests (needs Neo4j running and a valid OPENROUTER_API_KEY)
+npm run test:e2e
 ```
 
-### Run Tests
+Other scripts:
 
-```bash
-npm test
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Server in watch mode with inspector |
+| `npm test` | All tests |
+| `npm run test:dev` / `test:e2e:dev` | Tests in watch mode |
+| `npm run docker:infra:down` | Stops Neo4j |
+| `npm run docker:infra:cleanup` | Stops Neo4j and deletes its data (`storage/`) |
+| `npm run docker:infra:logs` | Follows Neo4j logs |
+
+## Configuration
+
+The model, temperature and Neo4j connection live in `src/config.ts` (default model: `arcee-ai/trinity-large-preview:free`). Only secrets go in `.env`:
+
+```env
+OPENROUTER_API_KEY=...
+LANGSMITH_API_KEY=...
+LANGCHAIN_TRACING_V2=true
+LANGCHAIN_PROJECT=06-rag-neo4j-students-template
 ```
-
-## How It Works
-
-### 1. Outline Node
-
-Generates article structure:
-- Title
-- Introduction
-- Sections with key points
-- Conclusion
-
-**State Updates**: `outline`, `currentStep`
-
-### 2. Research Node
-
-Researches all sections **in parallel**:
-```typescript
-const researchPromises = sections.map(section =>
-  llmClient.generate(researchPrompt)
-);
-const results = await Promise.all(researchPromises);
-```
-
-**State Updates**: `researchResults`, `currentStep`
-
-### 3. Write Sections Node
-
-Writes each section **sequentially** using research:
-- Loops through sections
-- Uses section research + key points
-- Calculates word count
-- Builds draft article
-
-**State Updates**: `sections`, `draftArticle`, `totalWords`, `currentStep`
-
-### 4. Review Node
-
-Reviews and improves final article:
-- Checks tone and style
-- Improves transitions
-- Ensures consistency
-- Polishes language
-
-**State Updates**: `finalArticle`, `currentStep`
-
-## LangGraph Concepts
-
-### StateGraph
-
-Defines the workflow with typed state:
-```typescript
-const ArticleStateAnnotation = Annotation.Root({
-  topic: Annotation<string>,
-  outline: Annotation<any>,
-  researchResults: Annotation<string[]>,
-  sections: Annotation<any[]>,
-  draftArticle: Annotation<string>,
-  finalArticle: Annotation<string>,
-  totalWords: Annotation<number>,
-  currentStep: Annotation<string>,
-});
-```
-
-### Node Functions
-
-Each node receives state and returns partial state updates:
-```typescript
-export const createOutlineNode = (llmClient: LLMClient) => {
-  return async (state: GraphState): Promise<Partial<GraphState>> => {
-    const outline = await generateOutline(state.topic);
-    return {
-      outline,
-      currentStep: 'outline_completed',
-    };
-  };
-};
-```
-
-### Graph Construction
-
-```typescript
-const workflow = new StateGraph({ stateSchema: ArticleStateAnnotation })
-  .addNode('generateOutline', outlineNode)
-  .addNode('conductResearch', researchNode)
-  .addNode('writeSections', writeSectionsNode)
-  .addNode('reviewArticle', reviewNode)
-  .addEdge(START, 'generateOutline')
-  .addEdge('generateOutline', 'conductResearch')
-  .addEdge('conductResearch', 'writeSections')
-  .addEdge('writeSections', 'reviewArticle')
-  .addEdge('reviewArticle', END);
-
-return workflow.compile();
-```
-
-## Testing Strategy
-
-Uses **MockLLMClient** with deterministic responses:
-
-```typescript
-class MockLLMClient implements LLMClient {
-  responses: Map<string, string>;
-
-  async generate(prompt: string): Promise<string> {
-    if (prompt.includes('outline')) return mockOutline;
-    if (prompt.includes('Research')) return mockResearch;
-    if (prompt.includes('Write')) return mockSection;
-    if (prompt.includes('Review')) return mockReview;
-  }
-}
-```
-
-Tests verify:
-- ✅ Complete article generation through graph
-- ✅ Multiple LLM calls in chain
-- ✅ Correct state flow through all nodes
-- ✅ Word count calculation
-
-## Key Patterns
-
-### Single Responsibility Principle
-
-- **Nodes**: One transformation per node
-- **Services**: LLM interactions only
-- **Utils**: Reusable helpers (prompt loading)
-- **Config**: Environment management
-
-### Dependency Injection
-
-Nodes receive dependencies as parameters:
-```typescript
-createOutlineNode(llmClient: LLMClient, config: ArticleConfig)
-```
-
-### Immutable State
-
-Nodes return new state objects, never mutate:
-```typescript
-return {
-  ...state,
-  outline: newOutline,
-};
-```
-
-### Prompt Templates
-
-Prompts stored in files, not code:
-```typescript
-const prompt = await PromptLoader.load('outline', {
-  topic: state.topic,
-  minSections: config.minSections,
-  maxSections: config.maxSections,
-});
-```
-
-## Learning Objectives
-
-1. **Prompt Chaining**: Build complex outputs from simple steps
-2. **LangGraph**: State management in LLM workflows
-3. **Parallel Execution**: Research sections concurrently
-4. **Sequential Processing**: Write sections in order
-5. **State Transitions**: Track progress through workflow
-6. **Testing**: Mock LLMs for deterministic tests
-
-## Node Version
-
-Requires Node.js >= 22.0.0 for TypeScript strip-types support.
 
 ## License
 
