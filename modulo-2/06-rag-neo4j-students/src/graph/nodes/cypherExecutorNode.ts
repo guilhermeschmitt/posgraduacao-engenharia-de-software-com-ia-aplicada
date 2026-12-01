@@ -70,7 +70,7 @@ export function createCypherExecutorNode(neo4jService: Neo4jService) {
       const { results, error } = await executeQuery(state.query!, neo4jService);
       if(error && results === null) {
 
-        if(state.correctionAttempts ?? 0 < config.maxCorrectionAttempts) {
+        if((state.correctionAttempts ?? 0) < config.maxCorrectionAttempts) {
           console.log('🔍 Will attempt to auto-correct query...');
           return {
             validationError: error,
