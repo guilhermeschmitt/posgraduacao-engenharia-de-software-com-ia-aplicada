@@ -73,8 +73,8 @@ async function handleNoResultsResponse(
   );
 
   const { data, error } = await llmClient.generateStructured(
-    userPrompt,
     systemPrompt,
+    userPrompt,
     AnalyticalResponseSchema,
   );
 
