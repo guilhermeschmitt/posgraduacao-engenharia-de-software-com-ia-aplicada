@@ -7,7 +7,6 @@ export const getFSTool = () => {
         "-y",
         "@modelcontextprotocol/server-filesystem",
         `${process.cwd()}/reports`,
-        "/path/to/other/allowed/dir",
       ],
     },
   };
