@@ -22,7 +22,7 @@ server.registerTool(
     outputSchema: {
       encryptedMessage: z
         .string()
-        .describe("The encrypted message (format: iv:ciphertext)"),
+        .describe("The encrypted message (format: iv:authTag:ciphertext)"),
     },
   },
   async ({ message, encryptionKey }) => {
@@ -54,7 +54,7 @@ server.registerTool(
     inputSchema: {
       encryptedMessage: z
         .string()
-        .describe("The encrypted message (format: iv:ciphertext)"),
+        .describe("The encrypted message (format: iv:authTag:ciphertext)"),
       encryptionKey: z
         .string()
         .describe("The same passphrase used during encryption"),
@@ -97,14 +97,15 @@ server.registerResource(
         uri: "encryption://info",
         mimeType: "text/plain",
         text: `
-Algorithm : AES-256-CBC
+Algorithm : AES-256-GCM (authenticated encryption)
 Key derivation: scrypt (passphrase + fixed server salt → 32-byte key)
-Output format: <16-byte IV in hex>:<ciphertext in hex>  (separated by ":")
+Output format: <12-byte IV in hex>:<16-byte auth tag in hex>:<ciphertext in hex>  (separated by ":")
 Notes:
   - Users pass any passphrase — the server derives a strong 32-byte key automatically using scrypt.
   - A random IV is generated for every encryption — the same message encrypted twice will produce different output.
+  - The auth tag guarantees that decryption with a wrong passphrase, or of a tampered message, always fails.
   - Use the exact same passphrase to decrypt.
-  - Keep the full "iv:ciphertext" string to decrypt later.
+  - Keep the full "iv:authTag:ciphertext" string to decrypt later.
                 `.trim(),
       },
     ],
