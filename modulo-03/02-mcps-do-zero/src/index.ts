@@ -1,13 +1,10 @@
-import { decrypt, encrypt } from "./service.ts";
+import { server } from "./mcp.ts";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 
 async function main() {
-    const myMessage = "Hello, World!";
-    const encryptionKey = "my-secret-passphrase";
-
-    const encryptedMessage = encrypt(myMessage, encryptionKey);
-    console.log("Encrypted message:", encryptedMessage);
-    const decryptedMessage = decrypt(encryptedMessage, encryptionKey);
-    console.log("Decrypted message:", decryptedMessage);
+    const transport = new StdioServerTransport()
+    await server.connect(transport)
+    console.error('Encrypt MCP Server running on stdio')
 }
 
 main().catch((error) => {
