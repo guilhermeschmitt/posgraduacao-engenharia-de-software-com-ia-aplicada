@@ -35,10 +35,12 @@ server.registerTool(
     } catch (error) {
       return {
         isError: true,
-        content: {
-          type: "text",
-          message: `Failed to encrypt message! Check if the message and encryption key are correct. Errr details: ${error instanceof Error ? error.message : String(error)}`,
-        },
+        content: [
+          {
+            type: "text",
+            text: `Failed to encrypt message! Check if the message and encryption key are correct. Error details: ${error instanceof Error ? error.message : String(error)}`,
+          },
+        ],
       };
     }
   },
