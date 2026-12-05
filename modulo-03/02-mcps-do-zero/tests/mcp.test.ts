@@ -56,4 +56,25 @@ describe('MCP Tool Tests', () => {
 
         assert.deepStrictEqual(result.structuredContent?.decryptedMessage, message, 'Decrypted message should match original.')
     })
+
+    it('should list the encryption://info resource', async () => {
+        const { resources } = await client.listResources()
+        const info = resources.find(item => item.uri === 'encryption://info')
+
+        assert.ok(info, 'encryption://info resource should be listed')
+    })
+
+    it('should return the  encrypt-message prompt', async () => {
+        const result = await client.getPrompt({
+            name: 'encrypt-message-prompt',
+            arguments: {
+                message: 'Secret text',
+                encryptionKey
+            }
+        })
+
+        const item = result.messages.at(0)?.content as unknown as { text: string }
+
+        assert.ok(item.text.includes('encrypt-message'), 'Prompt should reference the encrypt-message tool')
+    })
 })
