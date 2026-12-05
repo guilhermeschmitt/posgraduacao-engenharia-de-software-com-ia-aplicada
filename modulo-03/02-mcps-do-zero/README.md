@@ -1,6 +1,8 @@
 # @erickwendel/ciphersuite-mcp
 
-An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that provides AES-256-CBC encryption and decryption tools, a resource describing the algorithm, and ready-to-use prompts — all runnable directly inside VS Code Copilot Chat.
+An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that provides AES-256-GCM encryption and decryption tools, a resource describing the algorithm, and ready-to-use prompts — all runnable directly inside VS Code Copilot Chat or Claude Code.
+
+> **Note:** this project was adapted to also run in [Claude Code](https://claude.com/claude-code). A `.mcp.json` file was added at the project root so Claude Code loads the server automatically. See [Using in Claude Code](#using-in-claude-code).
 
 ---
 
@@ -16,10 +18,11 @@ An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that p
 
 ### How encryption works
 
-- **Algorithm**: AES-256-CBC
+- **Algorithm**: AES-256-GCM (authenticated encryption)
 - **Key derivation**: `scrypt(passphrase, fixedSalt, 32)` — you pass any passphrase string; the server derives a strong 32-byte key automatically
-- **Output format**: `<IV in hex>:<ciphertext in hex>` — keep the full string to decrypt later
-- **IV**: a fresh random 16-byte IV is generated on every encryption call, so the same message encrypted twice produces different output
+- **Output format**: `<IV in hex>:<auth tag in hex>:<ciphertext in hex>` — keep the full string to decrypt later
+- **IV**: a fresh random 12-byte IV is generated on every encryption call, so the same message encrypted twice produces different output
+- **Auth tag**: a 16-byte tag is checked on decryption, so a wrong passphrase or a tampered message always fails instead of returning garbage
 
 ---
 
@@ -93,7 +96,7 @@ Encrypt the message "Hello, World!" using the passphrase "my-secret-key"
 ```
 
 ```
-Decrypt this message: a3f1...:<ciphertext> using the passphrase "my-secret-key"
+Decrypt this message: a3f1...:<authTag>:<ciphertext> using the passphrase "my-secret-key"
 ```
 
 ```
@@ -101,6 +104,56 @@ Show me the encryption://info resource
 ```
 
 The agent will automatically call the appropriate tool and return the result.
+
+---
+
+## Using in Claude Code
+
+Claude Code does not read `.vscode/mcp.json`. It reads a `.mcp.json` file at the project root, which uses the `mcpServers` key instead of `servers`. This project already includes one:
+
+```json
+{
+  "mcpServers": {
+    "cyphersuite-mcp": {
+      "command": "node",
+      "args": ["--experimental-strip-types", "src/index.ts"]
+    }
+  }
+}
+```
+
+### 1. Start Claude Code from the project folder
+
+```bash
+cd modulo-03/02-mcps-do-zero
+claude
+```
+
+The path `src/index.ts` is relative, so Claude Code must be started from this folder.
+
+### 2. Approve the server
+
+The first time, Claude Code asks whether to trust the MCP servers in `.mcp.json`. Approve `cyphersuite-mcp`.
+
+### 3. Check the connection
+
+Run `/mcp` inside Claude Code. `cyphersuite-mcp` should be listed as connected, with its tools, resource, and prompts. If it fails to connect, `/mcp` shows the error.
+
+### Alternative: add it from the command line
+
+```bash
+# Only for you, in this project (local scope)
+claude mcp add cyphersuite-mcp -- node --experimental-strip-types src/index.ts
+
+# Shared with the team (writes to .mcp.json)
+claude mcp add --scope project cyphersuite-mcp -- node --experimental-strip-types src/index.ts
+```
+
+Then ask Claude the same things you would ask Copilot, for example:
+
+```
+Encrypt the message "Hello, World!" using the passphrase "my-secret-key"
+```
 
 ---
 
@@ -144,7 +197,7 @@ The test suite covers:
 ```
 src/
   index.ts   # Entry point — connects the server to stdio transport
-  service.ts # AES-256-CBC encrypt/decrypt
+  service.ts # AES-256-GCM encrypt/decrypt
   mcp.ts     # All tools, resources, and prompts are registered here (to be created)
 tests/
   mcp.test.ts # (to be created)
