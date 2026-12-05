@@ -15,6 +15,18 @@ async function encryptMessage(client: Client, message: string, encryptionKey: st
     return result;
 }
 
+async function decryptMessage(client: Client, encryptedMessage: string, encryptionKey: string) {
+    const result = await client.callTool({
+        name: 'decrypt-message',
+        arguments: {
+            encryptedMessage,
+            encryptionKey
+        }
+    }) as unknown as { structuredContent: { decryptedMessage: string } }
+
+    return result;
+}
+
 describe('MCP Tool Tests', () => {
     let client: Client
     let encryptionKey = 'my-super-passphrase'
@@ -33,5 +45,15 @@ describe('MCP Tool Tests', () => {
 
         assert.ok(result.structuredContent?.encryptedMessage.length > 60, 'Encrypted message should not be empty.')
     })
-    it.todo('should decrypt a message')
+    
+    it('should decrypt a message', async () => {
+        const key = 'another-key'
+        const message = 'My decrypt test'
+
+        const { structuredContent: { encryptedMessage } } = await encryptMessage(client, message, key)
+
+        const result = await decryptMessage(client, encryptedMessage, key)
+
+        assert.deepStrictEqual(result.structuredContent?.decryptedMessage, message, 'Decrypted message should match original.')
+    })
 })
