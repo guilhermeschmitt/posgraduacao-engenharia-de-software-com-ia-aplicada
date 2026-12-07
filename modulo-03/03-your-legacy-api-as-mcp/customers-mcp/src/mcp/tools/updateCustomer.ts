@@ -13,7 +13,7 @@ export function registerUpdateCustomersTool(
     "update_customer",
     {
       description:
-        "Update an existing customer's name and/or phone number by their _id",
+        "Update an existing customer by their _id. Both name and phone are required: to change only one, send the current value of the other (fetch it with get_customer)",
       inputSchema: CustomerUpdateSchema.shape,
       outputSchema: CustomerMutationSchema.shape,
     },

@@ -16,8 +16,11 @@ export const CustomerQuerySchema = z.object({
 
 export type CustomerQuery = z.infer<typeof CustomerQuerySchema>;
 
-export const CustomerUpdateSchema = CustomerQuerySchema.extend({
-  _id: z.string().describe("MongoDB ObjectID of the customer"), 
+// The legacy API's PUT /customers/:id requires both name and phone
+export const CustomerUpdateSchema = z.object({
+  _id: z.string().describe("MongoDB ObjectID of the customer"),
+  name: z.string().describe("A customer full name"),
+  phone: z.string().describe("A customer phone number"),
 })
 
 export type CustomerUpdate = z.infer<typeof CustomerUpdateSchema>

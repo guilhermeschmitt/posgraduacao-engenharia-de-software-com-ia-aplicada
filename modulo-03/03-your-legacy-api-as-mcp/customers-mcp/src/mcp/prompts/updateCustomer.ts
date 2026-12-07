@@ -7,7 +7,9 @@ export function registerUpdateCustomerPrompt(server: McpServer) {
     {
       description:
         "Prompt to update the name and/or phone of an existing customer by _id",
-      argsSchema: CustomerUpdateSchema.shape,
+      // name/phone stay optional here: the prompt tells the agent to fill
+      // missing values via get_customer before calling update_customer
+      argsSchema: CustomerUpdateSchema.partial({ name: true, phone: true }).shape,
     },
     (customer) => ({
       messages: [
