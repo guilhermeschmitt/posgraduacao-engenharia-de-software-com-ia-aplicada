@@ -1,14 +1,31 @@
-import { type Customer } from "../domain/customer.ts"
+import { type CreatedCustomer, type Customer } from "../domain/customer.ts";
 
 export class CustomerHttpClient {
-    private baseUrl: string
+  private baseUrl: string;
 
-    constructor(baseUrl: string) {
-        this.baseUrl = baseUrl
-    }
+  constructor(baseUrl: string) {
+    this.baseUrl = baseUrl;
+  }
 
-    async listCustomers(): Promise<Customer[]> {
-        const response = await fetch(`${this.baseUrl}/customers`)
-        return response.json() as Promise<Customer[]>
-    }
+  async listCustomers(): Promise<Customer[]> {
+    const response = await fetch(`${this.baseUrl}/customers`);
+    return response.json() as Promise<Customer[]>;
+  }
+
+  async createCustomer(customer: Customer) {
+    const response = await fetch(`${this.baseUrl}/customers`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(customer),
+    });
+
+    return response.json() as Promise<CreatedCustomer>;
+  }
+
+  async getCustomerById(id: string): Promise<Customer | null> {
+    const response = await fetch(`${this.baseUrl}/customers/${id}`);
+
+    if (response.status == 404) return null;
+    return response.json() as Promise<Customer>;
+  }
 }
