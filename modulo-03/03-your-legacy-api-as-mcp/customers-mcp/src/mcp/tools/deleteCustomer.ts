@@ -1,9 +1,6 @@
 import { type McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { CustomerService } from "../../application/customerService.ts";
-import {
-  CustomerMutationSchema,
-  CustomerUpdateSchema,
-} from "../../domain/customer.ts";
+import { CustomerMutationSchema } from "../../domain/customer.ts";
 import z from "zod";
 
 export function registerDeleteCustomersTool(
@@ -33,7 +30,7 @@ export function registerDeleteCustomersTool(
           content: [
             {
               type: "text",
-              text: `Failed to update a customer. Error: ${error instanceof Error ? error.message : String(error)}`,
+              text: `Failed to delete a customer. Error: ${error instanceof Error ? error.message : String(error)}`,
             },
           ],
         };

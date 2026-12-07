@@ -16,7 +16,7 @@ export function registerCreateCustomersTool(
         phone: z.string().describe("A customer phone number"),
       },
       outputSchema: {
-        id: z.string().describe("MongoDB ObjectID of newerly created customer"),
+        id: z.string().describe("MongoDB ObjectID of the newly created customer"),
         message: z.string().describe("Confirmation message"),
       },
     },

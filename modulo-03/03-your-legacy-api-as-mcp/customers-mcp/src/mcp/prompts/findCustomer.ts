@@ -6,7 +6,7 @@ export function registerFindCustomerPrompt(server: McpServer) {
     "find_customer_prompt",
     {
       description:
-        "Prompt to search a customer using any comnination of _id, name or phone",
+        "Prompt to search a customer using any combination of _id, name or phone",
       argsSchema: CustomerQuerySchema.shape,
     },
     (query) => ({

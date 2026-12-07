@@ -16,7 +16,11 @@ An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that e
 | 🔧 Tool | `update_customer` | Updates a customer |
 | 🔧 Tool | `delete_customer` | Deletes a customer |
 | 📄 Resource | `customers://api-info` | Describes the underlying REST API |
-| 💬 Prompt | `find_customer_prompt` | Pre-built prompt that asks the agent to find a customer |
+| 💬 Prompt | `find_customer_prompt` | Asks the agent to find a customer by `_id`, name or phone |
+| 💬 Prompt | `list_customers_prompt` | Asks the agent to list all customers |
+| 💬 Prompt | `create_customer_prompt` | Asks the agent to create a customer (`name`, `phone`) |
+| 💬 Prompt | `update_customer_prompt` | Asks the agent to update a customer by `_id` |
+| 💬 Prompt | `delete_customer_prompt` | Asks the agent to delete a customer by `_id` (showing it first) |
 
 The server calls the REST API at `http://localhost:9999/v1` (`BASE_URL` in `src/mcp/server.ts`), so **the legacy API must be running** for the tools and the tests to work.
 
@@ -138,10 +142,10 @@ src/
     server.ts                      # Creates the McpServer and registers everything
     tools/                         # list/get/create/update/delete customer
     resources/apiInfo.ts           # customers://api-info
-    prompts/findCustomer.ts        # find_customer_prompt
+    prompts/                       # find/list/create/update/delete customer prompts
 tests/
   helpers.ts                       # MCP test client (stdio)
-  tools/ resources/ prompts/
+  tools/ resources/ prompt/
 ```
 
 ---

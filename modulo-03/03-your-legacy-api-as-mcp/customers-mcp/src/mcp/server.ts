@@ -5,6 +5,10 @@ import { registerApiInfoResource } from "./resources/apiInfo.ts";
 import { registerCreateCustomersTool } from "./tools/createCustomer.ts";
 import { registerGetCustomersTool } from "./tools/getCustomer.ts";
 import { registerFindCustomerPrompt } from "./prompts/findCustomer.ts";
+import { registerListCustomersPrompt } from "./prompts/listCustomers.ts";
+import { registerCreateCustomerPrompt } from "./prompts/createCustomer.ts";
+import { registerUpdateCustomerPrompt } from "./prompts/updateCustomer.ts";
+import { registerDeleteCustomerPrompt } from "./prompts/deleteCustomer.ts";
 import { registerUpdateCustomersTool } from "./tools/updateCustomer.ts";
 import { registerDeleteCustomersTool } from "./tools/deleteCustomer.ts";
 
@@ -24,4 +28,8 @@ registerDeleteCustomersTool(server, service);
 
 registerApiInfoResource(server, BASE_URL);
 
-registerFindCustomerPrompt(server)
+registerFindCustomerPrompt(server);
+registerListCustomersPrompt(server);
+registerCreateCustomerPrompt(server);
+registerUpdateCustomerPrompt(server);
+registerDeleteCustomerPrompt(server);
