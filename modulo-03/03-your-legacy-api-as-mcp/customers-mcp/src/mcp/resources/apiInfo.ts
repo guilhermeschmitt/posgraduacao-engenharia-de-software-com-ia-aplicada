@@ -1,21 +1,18 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 
-export function registerApiInfoResource(
-    server: McpServer,
-    baseUrl: string
-){
-    server.registerResource(
-        "customers://api-info",
-        "customers://api-info",
+export function registerApiInfoResource(server: McpServer, baseUrl: string) {
+  server.registerResource(
+    "customers://api-info",
+    "customers://api-info",
+    {
+      description: "Describes the customers rest API that this MCP server wraps",
+    },
+    () => ({
+      contents: [
         {
-            description: "describes the customers rest API that this MCP server wraps"
-        },
-        () => ({
-            contents: [
-                {
-                    uri: "customers://api-info",
-                    mimeType: "text/plain",
-                    text: `
+          uri: "customers://api-info",
+          mimeType: "text/plain",
+          text: `
 Customers API
 
   Base URL : ${baseUrl}
@@ -27,9 +24,9 @@ Customers API
     DELETE /customers/:id      — delete customer
 
   Customer shape: { _id: string, name: string, phone: string }
-`
-                }
-            ]
-        })
-    )
+`,
+        },
+      ],
+    }),
+  );
 }
