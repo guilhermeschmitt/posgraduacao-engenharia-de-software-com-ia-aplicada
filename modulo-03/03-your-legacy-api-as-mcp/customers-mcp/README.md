@@ -1,6 +1,8 @@
-# @erickwendel/ciphersuite-mcp
+# @erickwendel/ew-customers-mcp
 
-An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that provides AES-256-CBC encryption and decryption tools, a resource describing the algorithm, and ready-to-use prompts — all runnable directly inside VS Code Copilot Chat.
+An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that exposes a **legacy customers CRUD REST API** ([`../nodejs-fastify-mongodb-crud`](../nodejs-fastify-mongodb-crud)) as MCP tools, a resource and a prompt — usable from VS Code Copilot Chat, Claude Code or any MCP client.
+
+> **Note:** this project was adapted to also run in [Claude Code](https://claude.com/claude-code). A `.mcp.json` file was added at the project root so Claude Code loads the server automatically. See [Using in Claude Code](#using-in-claude-code).
 
 ---
 
@@ -8,122 +10,119 @@ An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that p
 
 | Capability | Name | Description |
 |---|---|---|
-| 🔧 Tool | `encrypt_message` | Encrypts any plain-text message with a passphrase |
-| 🔧 Tool | `decrypt_message` | Decrypts a previously encrypted message with the same passphrase |
-| 📄 Resource | `encryption://info` | Returns details about the algorithm, key derivation, and output format |
-| 💬 Prompt | `encrypt_message_prompt` | Pre-built prompt that asks the agent to encrypt a message |
-| 💬 Prompt | `decrypt_message_prompt` | Pre-built prompt that asks the agent to decrypt a message |
+| 🔧 Tool | `list_customers` | Lists all customers |
+| 🔧 Tool | `get_customer` | Gets a customer by id |
+| 🔧 Tool | `create_customer` | Creates a customer (`name`, `phone`) |
+| 🔧 Tool | `update_customer` | Updates a customer |
+| 🔧 Tool | `delete_customer` | Deletes a customer |
+| 📄 Resource | `customers://api-info` | Describes the underlying REST API |
+| 💬 Prompt | `find_customer_prompt` | Pre-built prompt that asks the agent to find a customer |
 
-### How encryption works
-
-- **Algorithm**: AES-256-CBC
-- **Key derivation**: `scrypt(passphrase, fixedSalt, 32)` — you pass any passphrase string; the server derives a strong 32-byte key automatically
-- **Output format**: `<IV in hex>:<ciphertext in hex>` — keep the full string to decrypt later
-- **IV**: a fresh random 16-byte IV is generated on every encryption call, so the same message encrypted twice produces different output
+The server calls the REST API at `http://localhost:9999/v1` (`BASE_URL` in `src/mcp/server.ts`), so **the legacy API must be running** for the tools and the tests to work.
 
 ---
 
 ## Prerequisites
 
-- **Node.js v24+** (see `engines` in `package.json`)
+- **Node.js >= 24.10** (version used: see `.nvmrc`). TypeScript runs natively, with no build step.
+- **Docker** — to run the legacy API + MongoDB.
 
 ---
 
 ## Installation
 
 ```bash
-npm install
+# Use the project's Node version (optional, with nvm)
+nvm use
+
+# Install dependencies (exact versions from package-lock.json)
+npm ci
+
+# Start the legacy API (port 9999) and MongoDB (port 27017)
+cd ../nodejs-fastify-mongodb-crud
+npm ci
+npm run docker:infra:up
+cd ../customers-mcp
 ```
 
-No build step is needed — the server runs TypeScript directly via Node.js native TypeScript support.
+> Use `npm ci`, not `npm install`: it installs exactly what is in `package-lock.json`. All dependencies are pinned to exact versions on purpose.
+>
+> The MCP Inspector (`@modelcontextprotocol/inspector@0.21.1`) is a local devDependency instead of being fetched with `npx` at the latest version: newer releases (2.x) require Node >= 24.22.1 and use a different SDK.
+>
+> `@modelcontextprotocol/sdk` (`1.27.1`) and `zod` (`3.25.76`) are kept at the course versions. `npm audit` flags them; upgrading fixes that, but `zod` 4 changes the API, so run `npm run typecheck` and `npm test` after any upgrade.
+>
+> Node runs `.ts` files natively (type stripping). Imports that are only types **must** use `import type` (or `import { type X }`); `verbatimModuleSyntax` in `tsconfig.json` makes `npm run typecheck` catch this.
 
 ---
 
 ## Using in VS Code
 
-### 1. Add the MCP server configuration
-
-Create (or open) `.vscode/mcp.json` in your workspace and add:
+This project already includes `.vscode/mcp.json`:
 
 ```json
 {
   "servers": {
-    "ciphersuite-mcp": {
+    "customers-mcp": {
       "command": "node",
-      "args": ["--experimental-strip-types", "ABSOLUTE_PATH_TO_PROJECT/src/index.ts"]
+      "args": ["--experimental-strip-types", "./src/index.ts"]
     }
   }
 }
 ```
 
-or via npm
-```json
-{
-  "servers": {
-    "ciphersuite-mcp": {
-      "command": "npx",
-      "args": ["-y", "@erickwendel/ciphersuite-mcp"]
-    }
-  }
-}
-```
-
-> **Tip:** You can also add this server to your user-level MCP config at `~/.vscode/mcp.json` to make it available in every workspace.
-
-### 2. Reload VS Code
-
-Open the Command Palette (`Cmd+Shift+P`) and run **Developer: Reload Window** (or just restart VS Code).
-
-### 3. Use it in Copilot Chat
-
-Open Copilot Chat (Agent mode) and try:
+Open **this folder** (`customers-mcp`) as the VS Code workspace, run **Developer: Reload Window** from the Command Palette, and in Copilot Chat (Agent mode) try:
 
 ```
-Encrypt the message "Hello, World!" using the passphrase "my-secret-key"
+List all customers
 ```
 
 ```
-Decrypt this message: a3f1...:<ciphertext> using the passphrase "my-secret-key"
+Create a customer named "John Doe" with phone "123456789"
 ```
 
 ```
-Show me the encryption://info resource
+Show me the customers://api-info resource
 ```
 
-The agent will automatically call the appropriate tool and return the result.
+---
+
+## Using in Claude Code
+
+Claude Code does not read `.vscode/mcp.json`. It reads `.mcp.json` at the project root (key `mcpServers` instead of `servers`). This project already includes one.
+
+```bash
+cd modulo-03/03-your-legacy-api-as-mcp/customers-mcp
+claude
+```
+
+The path `src/index.ts` is relative, so Claude Code must be started from this folder. Approve `customers-mcp` when asked, then run `/mcp` to check it is connected.
+
+Alternative, from the command line:
+
+```bash
+claude mcp add customers-mcp -- node --experimental-strip-types src/index.ts
+```
 
 ---
 
 ## Running the MCP Inspector
 
-The MCP Inspector lets you explore and test all tools, resources, and prompts interactively in a browser UI:
-
 ```bash
 npm run mcp:inspect
 ```
 
-This opens the inspector at `http://localhost:5173` and connects it to the running server.
+Opens the inspector at `http://localhost:6274`, connected to the server.
 
 ---
 
 ## Running tests
 
+The tests start the MCP server over stdio and call the real API, so start the legacy API first (see [Installation](#installation)).
+
 ```bash
-# Run all tests once
-npm test
-
-# Run tests in watch mode (with debugger)
-npm run test:dev
+npm test          # run all tests once
+npm run test:dev  # watch mode, with debugger
 ```
-
-The test suite covers:
-
-- Encrypting a message
-- Decrypting a message with the correct passphrase
-- Listing and reading the `encryption://info` resource
-- Fetching both prompts
-- Error: decrypting with the wrong passphrase
-- Error: decrypting a malformed ciphertext
 
 ---
 
@@ -131,10 +130,18 @@ The test suite covers:
 
 ```
 src/
-  index.ts   # Entry point — connects the server to stdio transport
-  mcp.ts     # All tools, resources, and prompts are registered here
+  index.ts                         # Entry point — connects the server to stdio transport
+  domain/customer.ts               # Zod schemas and types
+  application/customerService.ts   # Use cases
+  infrastructure/customerHttpClient.ts  # HTTP client for the legacy REST API
+  mcp/
+    server.ts                      # Creates the McpServer and registers everything
+    tools/                         # list/get/create/update/delete customer
+    resources/apiInfo.ts           # customers://api-info
+    prompts/findCustomer.ts        # find_customer_prompt
 tests/
-  mcp.test.ts
+  helpers.ts                       # MCP test client (stdio)
+  tools/ resources/ prompts/
 ```
 
 ---
@@ -145,6 +152,7 @@ tests/
 |---|---|
 | `npm start` | Start the server (used by MCP clients) |
 | `npm run dev` | Start with file-watch and Node.js inspector |
+| `npm run typecheck` | Type-checks with `tsc` (no emit) |
 | `npm test` | Run all tests |
 | `npm run test:dev` | Run tests in watch mode |
 | `npm run mcp:inspect` | Open the MCP Inspector UI |

@@ -8,46 +8,56 @@ This project demonstrates how to perform CRUD operations using Node.js with the 
 
 ## Getting Started
 
+> In this course this project is the **legacy API** that `../customers-mcp` exposes as an MCP server. Dependencies were pinned so it can be reproduced later; see the notes below.
+
 ### Prerequisites
-- Docker and Docker compose
-- Node.js (version 20 or later)
-- MongoDB (local or cloud instance)
+- Docker and Docker Compose
+- Node.js >= 20.11 (version used: see `.nvmrc`; the Docker image uses Node 20.11)
 
 ### Installation
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/ErickWendel/nodejs-fastify-mongodb-crud.git
-   cd nodejs-fastify-mongodb-crud 
-   ```
-
-2. Install the dependencies:
-   ```bash
-   npm ci
-   ```
-### Running Tests
-
-To run the tests and see code coverage, use:
 ```bash
-docker-compose up -d mongodb
-npm test
-```
-This will execute the tests defined in the project and provide a coverage report.
+# Use the project's Node version (optional, with nvm)
+nvm use
 
+# Install dependencies (exact versions from package-lock.json)
+npm ci
+```
+
+> Use `npm ci`, not `npm install`. `fastify` (`4.26.1`) and `mongodb` (`6.3.0`) are pinned to the original versions; the MongoDB image is pinned to `mongo:9.0.8`.
+>
+> `npm audit` still flags `fastify` 4.x (fix only in 5.x, a breaking change). Fine for local study; do not expose this API publicly.
+>
+> Scripts use `cross-env` to set `DB_NAME`/`NODE_ENV`, so they also work on Windows (cmd/PowerShell).
 
 ### Running the Project
 
-To initialize the MongoDB, run:
+`docker:infra:up` starts **MongoDB and the API** (in a container, port 9999). The API may take a few seconds to answer after the command returns:
+
 ```bash
-docker-compose up -d mongodb
+npm run docker:infra:up
+curl http://localhost:9999/v1/health
 ```
 
-To initialize the project, run:
+To run the API locally instead (e.g. while debugging), start only MongoDB and then the app:
+
 ```bash
+docker compose up -d --wait mongodb
 npm start
 ```
-The server will start, and you can access the API on `http://localhost:9999` (or your specified port).
 
+The API listens on `http://localhost:9999`. Stop everything with `npm run docker:infra:down` (or `npm run docker:infra:cleanup` to also remove the data volume).
+
+### Running Tests
+
+The tests need MongoDB running (they use a random database name):
+
+```bash
+docker compose up -d --wait mongodb
+npm test
+```
+
+This will execute the tests and print a coverage report.
 
 ### API Endpoints
 
