@@ -1,4 +1,4 @@
-import type { Customer, CustomerQuery } from "../domain/customer.ts";
+import type { Customer, CustomerQuery, CustomerUpdate } from "../domain/customer.ts";
 import { CustomerHttpClient } from "../infrastructure/customerHttpClient.ts";
 
 export class CustomerService {
@@ -14,6 +14,14 @@ export class CustomerService {
 
   async createCustomer(customer: Omit<Customer, "_id">) {
     return this.client.createCustomer(customer);
+  }
+
+  async updateCustomer(customer: CustomerUpdate) {
+    return this.client.updateCustomer(customer);
+  }
+
+  async deleteCustomer(id: string) {
+    return this.client.deleteCustomer(id);
   }
 
   async findCustomer(query: CustomerQuery): Promise<Customer | null> {

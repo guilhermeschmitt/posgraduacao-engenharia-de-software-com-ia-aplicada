@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { createTestClient } from "../helpers.ts";
 import { describe, it, after, before } from "node:test";
-import type { CreatedCustomer, Customer } from "../../src/domain/customer.ts";
+import type { CustomerMutation, Customer } from "../../src/domain/customer.ts";
 import type { Client } from "@modelcontextprotocol/sdk/client";
 
 type CustomersResult = {
@@ -16,8 +16,8 @@ type CustomerResult = {
   };
 };
 
-type CreateCustomerResult = {
-  structuredContent: CreatedCustomer;
+type CustomerMutationResult = {
+  structuredContent: CustomerMutation;
 };
 
 describe("customer MCP Suite", () => {
@@ -52,7 +52,7 @@ describe("customer MCP Suite", () => {
     const result = (await client.callTool({
       name: "create_customer",
       arguments: customer,
-    })) as unknown as CreateCustomerResult;
+    })) as unknown as CustomerMutationResult;
 
     assert.ok(result.structuredContent.id, "Should contain id");
 
@@ -82,6 +82,65 @@ describe("customer MCP Suite", () => {
 
     assert.ok(result.structuredContent.customer._id, "Should contain id");
 
-    assert.deepStrictEqual(result.structuredContent.customer.name, customer.name);
+    assert.deepStrictEqual(
+      result.structuredContent.customer.name,
+      customer.name,
+    );
+  });
+
+  it("should update a customer", async () => {
+    const customer = {
+      name: "Carol",
+      phone: "48 999999999",
+    };
+
+    const result = (await client.callTool({
+      name: "create_customer",
+      arguments: customer,
+    })) as unknown as CustomerMutationResult;
+
+    const updateCustomer = {
+      _id: result.structuredContent.id,
+      name: customer.name,
+      phone: "48 111111111",
+    };
+
+    const updateResult = (await client.callTool({
+      name: "update_customer",
+      arguments: updateCustomer,
+    })) as unknown as CustomerMutationResult;
+
+    assert.ok(updateResult.structuredContent.message, "Should contain message");
+
+    assert.deepStrictEqual(
+      updateResult.structuredContent.id,
+      result.structuredContent.id,
+    );
+  });
+
+  it("should delete a customer", async () => {
+    const customer = {
+      name: "Daniela",
+      phone: "48 999999999",
+    };
+
+    const result = (await client.callTool({
+      name: "create_customer",
+      arguments: customer,
+    })) as unknown as CustomerMutationResult;
+
+    const deletedResult = (await client.callTool({
+      name: "delete_customer",
+      arguments: {
+        _id: result.structuredContent.id
+      },
+    })) as unknown as CustomerMutationResult;
+
+    assert.deepStrictEqual(deletedResult.structuredContent.message,`User ${result.structuredContent.id} deleted!`, "Should show deleted message");
+
+    assert.deepStrictEqual(
+      deletedResult.structuredContent.id,
+      result.structuredContent.id,
+    );
   });
 });

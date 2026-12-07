@@ -16,7 +16,16 @@ export const CustomerQuerySchema = z.object({
 
 export type CustomerQuery = z.infer<typeof CustomerQuerySchema>;
 
-export type CreatedCustomer = {
-  message: string;
-  id: string;
-};
+export const CustomerUpdateSchema = CustomerQuerySchema.extend({
+  _id: z.string().describe("MongoDB ObjectID of the customer"), 
+})
+
+export type CustomerUpdate = z.infer<typeof CustomerUpdateSchema>
+
+export const CustomerMutationSchema = z.object({
+  id: z.string().optional().describe("MongoDB ObjectID of the customer"),
+  message: z.string().optional().describe("Confirmation essage"),
+  isError: z.boolean().optional().describe("Indicates if an error ocurred")
+})
+
+export type CustomerMutation = z.infer<typeof CustomerMutationSchema>
