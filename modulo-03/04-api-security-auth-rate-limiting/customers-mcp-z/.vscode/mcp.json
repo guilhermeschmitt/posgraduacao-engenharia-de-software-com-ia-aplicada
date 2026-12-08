@@ -1,11 +1,19 @@
 {
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "service-token",
+      "description": "Service token from POST /v1/auth/service-token (see getServiceToken.sh)",
+      "password": true
+    }
+  ],
   "servers": {
     "customers-mcp": {
       "command": "node",
       "args": ["--experimental-strip-types", "./src/index.ts"],
       "env": {
-        "SERVICE_TOKEN": "47277f50-b2b8-451b-8c9a-d73c7122b46a"
-      },
+        "SERVICE_TOKEN": "${input:service-token}"
+      }
     }
   }
 }
