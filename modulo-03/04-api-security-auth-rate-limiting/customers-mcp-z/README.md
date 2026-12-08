@@ -73,7 +73,7 @@ These are the course's local demo credentials. Tokens are generated at runtime, 
 
 ## Using in VS Code
 
-This project includes `.vscode/mcp.json`. It asks for the token when the server starts (stored by VS Code as a secret input):
+To use it in VS Code, create `.vscode/mcp.json` in this folder with the content below. It asks for the token when the server starts (stored by VS Code as a secret input):
 
 ```json
 {
