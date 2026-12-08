@@ -2,14 +2,19 @@ import Fastify from 'fastify'
 import fastifyJwt from '@fastify/jwt'
 import { getDb } from './db.js'
 import { ObjectId } from 'mongodb'
+import { initAuthRoute, JWT_SECRET, requireRole } from './auth.js';
 
 const isTestEnv = process.env.NODE_ENV === 'test';
+
 if (!isTestEnv && !process.env.DB_NAME) {
     console.error('[error*****]: please, pass DB_NAME env before running it!')
     process.exit(1)
 }
 
 const fastify = Fastify({})
+fastify.register(fastifyJwt, { secret: JWT_SECRET });
+
+initAuthRoute(fastify)
 
 const { dbClient, collections: { dbUsers } } = await getDb()
 
@@ -73,6 +78,7 @@ fastify.get('/v1/customers/:id', {
 })
 
 fastify.post('/v1/customers', {
+    preHandler: [requireRole('admin')],
     schema: {
         body: {
             type: 'object',
@@ -99,6 +105,7 @@ fastify.post('/v1/customers', {
 })
 
 fastify.put('/v1/customers/:id', {
+    preHandler: [requireRole('admin')],
     schema: {
         body: {
             type: 'object',
@@ -149,6 +156,7 @@ fastify.put('/v1/customers/:id', {
 })
 
 fastify.delete('/v1/customers/:id', {
+    preHandler: [requireRole('admin')],
     schema: {
         response: {
             200: {
@@ -193,6 +201,7 @@ fastify.addHook('onClose', async () => {
     console.log('server closed!')
     return dbClient.close()
 })
+
 fastify.addHook('preHandler', (req, res, done) => {
     res.header("Access-Control-Allow-Origin", "*");
     res.header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
@@ -222,7 +231,7 @@ export const server = fastify
 
 // const adminUser = authUsers.at(0)
 // const memberUser = authUsers.at(1)
-// const user = adminUser
+// const user = memberUser
 
 // console.log(user)
 
@@ -231,7 +240,9 @@ export const server = fastify
 //     url: `/v1/auth/login`,
 //     payload: user,
 // })
+
 // const { token } = await authResponse.json()
+
 // console.log(token)
 
 // const createCustomerResponse = await fastify.inject({
