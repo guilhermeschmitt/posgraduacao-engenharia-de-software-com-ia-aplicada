@@ -63,7 +63,7 @@ Service tokens are issued by the API at `POST /v1/auth/service-token` (rate limi
 ```bash
 curl -s -X POST http://localhost:9999/v1/auth/service-token \
   -H "Content-Type: application/json" \
-  -d '{"username": "erickwendel", "password": "123123", "adminSuperSecret": "AM I THE BOSS?"}' \
+  -d '{"username": "erickwendel", "password": "123123", "adminSuperSecret": "SUPER SUPER SECRET"}' \
   | jq -r '.serviceToken'
 ```
 

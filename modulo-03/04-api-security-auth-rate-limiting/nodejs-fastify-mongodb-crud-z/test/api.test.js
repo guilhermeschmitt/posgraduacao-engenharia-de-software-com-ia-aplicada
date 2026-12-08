@@ -149,8 +149,8 @@ describe('API Workflow', () => {
         })
     })
 
-    describe.skip('Service token - API access & rate limiting', () => {
-        const ADMIN_SUPER_SECRET = 'AM I THE BOSS?'
+    describe('Service token - API access & rate limiting', () => {
+        const ADMIN_SUPER_SECRET = 'SUPER SUPER SECRET'
 
         it(`should allow API access and rate limit after ${REQUESTS_PER_MINUTE} requests with the service token`, async () => {
             const tokenRes = await _testServer.inject({
