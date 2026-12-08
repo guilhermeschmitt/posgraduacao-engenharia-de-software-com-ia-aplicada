@@ -1,258 +1,287 @@
-import Fastify from 'fastify'
-import fastifyJwt from '@fastify/jwt'
-import { getDb } from './db.js'
-import { ObjectId } from 'mongodb'
-import { initAuthRoute, JWT_SECRET, requireRole } from './auth.js';
+import Fastify from "fastify";
+import fastifyJwt from "@fastify/jwt";
+import { getDb } from "./db.js";
+import { ObjectId } from "mongodb";
+import { initAuthRoute, JWT_SECRET, requireRole } from "./auth.js";
 
-const isTestEnv = process.env.NODE_ENV === 'test';
+const isTestEnv = process.env.NODE_ENV === "test";
 
 if (!isTestEnv && !process.env.DB_NAME) {
-    console.error('[error*****]: please, pass DB_NAME env before running it!')
-    process.exit(1)
+  console.error("[error*****]: please, pass DB_NAME env before running it!");
+  process.exit(1);
 }
 
-const fastify = Fastify({})
+const fastify = Fastify({});
 fastify.register(fastifyJwt, { secret: JWT_SECRET });
 
-initAuthRoute(fastify)
+initAuthRoute(fastify);
 
-const { dbClient, collections: { dbUsers } } = await getDb()
+const {
+  dbClient,
+  collections: { dbUsers },
+} = await getDb();
 
-fastify.get('/v1/health', async (request, reply) => {
-    reply.code(200).send({ app: 'customers', version: 'v1.0.1' })
-})
+fastify.get("/v1/health", async (request, reply) => {
+  reply.code(200).send({ app: "customers", version: "v1.0.1" });
+});
 
-fastify.get('/v1/customers', async (request, reply) => {
-    const customers = await dbUsers
-        .find({})
-        .sort({ name: 1 })
-        .toArray()
+fastify.get("/v1/customers", async (request, reply) => {
+  const customers = await dbUsers.find({}).sort({ name: 1 }).toArray();
 
-    return reply.code(200).send(customers)
-})
+  return reply.code(200).send(customers);
+});
 
-fastify.get('/v1/customers/:id', {
+fastify.get(
+  "/v1/customers/:id",
+  {
     schema: {
-        response: {
-            200: {
-                type: 'object',
-                properties: {
-                    id: { type: 'string' },
-                    name: { type: 'string' },
-                    phone: { type: 'string' },
-                },
-            },
-            404: {
-                type: 'object',
-                properties: {
-                    message: { type: 'string' },
-                    id: { type: 'string' },
-                },
-            },
-            400: {
-                type: 'object',
-                properties: {
-                    message: { type: 'string' },
-                    id: { type: 'string' },
-                },
-            },
+      response: {
+        200: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            name: { type: "string" },
+            phone: { type: "string" },
+          },
         },
+        404: {
+          type: "object",
+          properties: {
+            message: { type: "string" },
+            id: { type: "string" },
+          },
+        },
+        400: {
+          type: "object",
+          properties: {
+            message: { type: "string" },
+            id: { type: "string" },
+          },
+        },
+      },
     },
-}, async (request, reply) => {
-    const { id } = request.params
+  },
+  async (request, reply) => {
+    const { id } = request.params;
     if (!ObjectId.isValid(id)) {
-        return reply.code(400).send({ message: 'the id is invalid!', id })
+      return reply.code(400).send({ message: "the id is invalid!", id });
     }
 
-    const user = await dbUsers.findOne({ _id: ObjectId.createFromHexString(id) }) // Assuming id is stored in MongoDB ObjectId format
+    const user = await dbUsers.findOne({
+      _id: ObjectId.createFromHexString(id),
+    }); // Assuming id is stored in MongoDB ObjectId format
 
     if (!user) {
-        return reply.code(404).send({ error: 'User not found' })
+      return reply.code(404).send({ error: "User not found" });
     }
-    const { _id, ...remainingUserData } = user
+    const { _id, ...remainingUserData } = user;
 
     return reply.code(200).send({
-        ...remainingUserData,
-        id,
-    })
-})
+      ...remainingUserData,
+      id,
+    });
+  },
+);
 
-fastify.post('/v1/customers', {
-    preHandler: [requireRole('admin')],
+fastify.post(
+  "/v1/customers",
+  {
+    preHandler: [requireRole("admin")],
     schema: {
-        body: {
-            type: 'object',
-            required: ['name', 'phone'],
-            properties: {
-                name: { type: 'string' },
-                phone: { type: 'string' },
-            },
+      body: {
+        type: "object",
+        required: ["name", "phone"],
+        properties: {
+          name: { type: "string" },
+          phone: { type: "string" },
         },
-        response: {
-            201: {
-                type: 'object',
-                properties: {
-                    message: { type: 'string' },
-                    id: { type: 'string' },
-                },
-            },
+      },
+      response: {
+        201: {
+          type: "object",
+          properties: {
+            message: { type: "string" },
+            id: { type: "string" },
+          },
         },
+      },
     },
-}, async (request, reply) => {
-    const user = request.body
-    const result = await dbUsers.insertOne(user)
-    return reply.code(201).send({ message: `user ${user.name} created!`, id: result.insertedId.toString() })
-})
+  },
+  async (request, reply) => {
+    const user = request.body;
+    const result = await dbUsers.insertOne(user);
+    return reply.code(201).send({
+      message: `user ${user.name} created!`,
+      id: result.insertedId.toString(),
+    });
+  },
+);
 
-fastify.put('/v1/customers/:id', {
-    preHandler: [requireRole('admin')],
+fastify.put(
+  "/v1/customers/:id",
+  {
+    preHandler: [requireRole("admin")],
     schema: {
-        body: {
-            type: 'object',
-            required: ['name', 'phone'],
-            properties: {
-                name: { type: 'string' },
-                phone: { type: 'string' },
-            },
+      body: {
+        type: "object",
+        required: ["name", "phone"],
+        properties: {
+          name: { type: "string" },
+          phone: { type: "string" },
         },
-        response: {
-            200: {
-                type: 'object',
-                properties: {
-                    message: { type: 'string' },
-                    id: { type: 'string' },
-                },
-            },
-            404: {
-                type: 'object',
-                properties: {
-                    message: { type: 'string' },
-                    id: { type: 'string' },
-                },
-            },
-            400: {
-                type: 'object',
-                properties: {
-                    message: { type: 'string' },
-                    id: { type: 'string' },
-                },
-            },
+      },
+      response: {
+        200: {
+          type: "object",
+          properties: {
+            message: { type: "string" },
+            id: { type: "string" },
+          },
         },
+        404: {
+          type: "object",
+          properties: {
+            message: { type: "string" },
+            id: { type: "string" },
+          },
+        },
+        400: {
+          type: "object",
+          properties: {
+            message: { type: "string" },
+            id: { type: "string" },
+          },
+        },
+      },
     },
-}, async (request, reply) => {
-    const { id } = request.params
-    const user = request.body
+  },
+  async (request, reply) => {
+    const { id } = request.params;
+    const user = request.body;
     if (!ObjectId.isValid(id)) {
-        return reply.code(400).send({ message: 'the id is invalid!', id })
+      return reply.code(400).send({ message: "the id is invalid!", id });
     }
 
-    const result = await dbUsers.updateOne({ _id: ObjectId.createFromHexString(id) }, { $set: user })
+    const result = await dbUsers.updateOne(
+      { _id: ObjectId.createFromHexString(id) },
+      { $set: user },
+    );
 
     if (!result.modifiedCount) {
-        return reply.code(404).send({ message: 'User not found or no changes made', id })
+      return reply
+        .code(404)
+        .send({ message: "User not found or no changes made", id });
     }
 
-    return reply.code(200).send({ message: `User ${id} updated!`, id })
-})
+    return reply.code(200).send({ message: `User ${id} updated!`, id });
+  },
+);
 
-fastify.delete('/v1/customers/:id', {
-    preHandler: [requireRole('admin')],
+fastify.delete(
+  "/v1/customers/:id",
+  {
+    preHandler: [requireRole("admin")],
     schema: {
-        response: {
-            200: {
-                type: 'object',
-                properties: {
-                    message: { type: 'string' },
-                    id: { type: 'string' },
-                },
-            },
-            404: {
-                type: 'object',
-                properties: {
-                    message: { type: 'string' },
-                    id: { type: 'string' },
-                },
-            },
-            400: {
-                type: 'object',
-                properties: {
-                    message: { type: 'string' },
-                    id: { type: 'string' },
-                },
-            },
+      response: {
+        200: {
+          type: "object",
+          properties: {
+            message: { type: "string" },
+            id: { type: "string" },
+          },
         },
+        404: {
+          type: "object",
+          properties: {
+            message: { type: "string" },
+            id: { type: "string" },
+          },
+        },
+        400: {
+          type: "object",
+          properties: {
+            message: { type: "string" },
+            id: { type: "string" },
+          },
+        },
+      },
     },
-}, async (request, reply) => {
-    const { id } = request.params
+  },
+  async (request, reply) => {
+    const { id } = request.params;
     if (!ObjectId.isValid(id)) {
-        return reply.code(400).send({ message: 'the id is invalid!', id })
+      return reply.code(400).send({ message: "the id is invalid!", id });
     }
 
-    const result = await dbUsers.deleteOne({ _id: ObjectId.createFromHexString(id) })
+    const result = await dbUsers.deleteOne({
+      _id: ObjectId.createFromHexString(id),
+    });
 
     if (!result.deletedCount) {
-        return reply.code(404)
+      return reply.code(404);
     }
 
-    return reply.code(200).send({ message: `User ${id} deleted!`, id })
-})
+    return reply.code(200).send({ message: `User ${id} deleted!`, id });
+  },
+);
 
-fastify.addHook('onClose', async () => {
-    console.log('server closed!')
-    return dbClient.close()
-})
+fastify.addHook("onClose", async () => {
+  console.log("server closed!");
+  return dbClient.close();
+});
 
-fastify.addHook('preHandler', (req, res, done) => {
-    res.header("Access-Control-Allow-Origin", "*");
-    res.header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
-    res.header("Access-Control-Allow-Headers", "*");
+fastify.addHook("preHandler", (req, res, done) => {
+  res.header("Access-Control-Allow-Origin", "*");
+  res.header("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
+  res.header("Access-Control-Allow-Headers", "*");
 
-    const isPreflight = /options/i.test(req.method);
-    if (isPreflight) {
-        return res.send();
-    }
+  const isPreflight = /options/i.test(req.method);
+  if (isPreflight) {
+    return res.send();
+  }
 
-    done();
-})
+  done();
+});
 
 if (!isTestEnv) {
-    const serverInfo = await fastify.listen({
-        port: process.env.PORT || 9999,
-        host: '::',
-    })
+  const serverInfo = await fastify.listen({
+    port: process.env.PORT || 9999,
+    host: "::",
+  });
 
-    console.log(`server is running at ${serverInfo}`)
+  console.log(`server is running at ${serverInfo}`);
 }
 
-export const server = fastify
+export const server = fastify;
 
+// import { authUsers, ADMIN_SUPER_SECRET } from "./auth.js";
 
-// import { authUsers } from './auth.js'
+// const adminUser = authUsers.at(0);
+// const memberUser = authUsers.at(1);
+// const user = adminUser;
 
-// const adminUser = authUsers.at(0)
-// const memberUser = authUsers.at(1)
-// const user = memberUser
-
-// console.log(user)
+// console.log(user);
 
 // const authResponse = await fastify.inject({
-//     method: 'POST',
-//     url: `/v1/auth/login`,
-//     payload: user,
-// })
+//   method: "POST",
+//   url: `/v1/auth/service-token`,
+//   payload: {
+//     ...user,
+//     adminSuperSecret: ADMIN_SUPER_SECRET,
+//   },
+// });
 
-// const { token } = await authResponse.json()
+// const { role, serviceToken } = await authResponse.json();
 
-// console.log(token)
+// console.log(role, serviceToken);
 
 // const createCustomerResponse = await fastify.inject({
-//     method: 'POST',
-//     url: `/v1/customers`,
-//     headers: {
-//         'Authorization': `bearer ${token}`
-//     },
-//     payload: { name: 'test', phone: 'test' },
-// })
+//   method: "POST",
+//   url: `/v1/customers`,
+//   headers: {
+//     'X-Service-Token': `${serviceToken}`,
+//   },
+//   payload: { name: "test", phone: "test" },
+// });
 
-// console.log(' createCustomerResponse ', await createCustomerResponse.json())
-
+// console.log(" createCustomerResponse ", await createCustomerResponse.json());

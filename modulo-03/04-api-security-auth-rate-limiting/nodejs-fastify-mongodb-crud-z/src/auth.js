@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 export const authUsers = [
   {
     username: "erickwendel",
@@ -12,6 +14,9 @@ export const authUsers = [
 ];
 
 export const JWT_SECRET = "supersecret";
+export const ADMIN_SUPER_SECRET = "SUPER SUPER SECRET";
+
+const issuedServiceTokens = new Map();
 
 export function initAuthRoute(fastify) {
   fastify.addHook("onRequest", async (request, reply) => {
@@ -22,6 +27,18 @@ export function initAuthRoute(fastify) {
     ];
 
     if (publicRoutes.includes(request.routeOptions.url)) return;
+
+    const serviceToken =
+      request.headers["x-service-token"] ??
+      request.headers.authorization?.replace(/^Bearer\s+/i, "");
+
+    const serviceUser = serviceToken && issuedServiceTokens.get(serviceToken);
+
+    if (serviceUser) {
+      request.user = serviceUser;
+      return;
+    }
+
     try {
       await request.jwtVerify();
     } catch (error) {
@@ -73,6 +90,64 @@ export function initAuthRoute(fastify) {
       const token = fastify.jwt.sign({ username, role: user.role });
 
       reply.send({ token });
+    },
+  );
+
+  fastify.post(
+    "/v1/auth/service-token",
+    {
+      schema: {
+        body: {
+          type: "object",
+          required: ["username", "password", "adminSuperSecret"],
+          properties: {
+            username: { type: "string" },
+            password: { type: "string" },
+            adminSuperSecret: { type: "string" },
+          },
+        },
+        response: {
+          200: {
+            type: "object",
+            properties: {
+              role: { type: "string" },
+              serviceToken: { type: "string" },
+            },
+          },
+          401: {
+            type: "object",
+            properties: {
+              message: { type: "string" },
+            },
+          },
+        },
+      },
+    },
+    async (request, reply) => {
+      const { username, password, adminSuperSecret } = request.body;
+
+      if (adminSuperSecret !== ADMIN_SUPER_SECRET) {
+        return reply.code(401).send({ message: "Invalid adminSuperSecret" });
+      }
+
+      const user = authUsers.find(
+        (user) =>
+          user.username.toLocaleLowerCase() === username.toLocaleLowerCase() &&
+          user.password === password,
+      );
+
+      if (!user) {
+        return reply.code(401).send({ message: "Invalid credentials" });
+      }
+
+      const serviceToken = randomUUID();
+
+      issuedServiceTokens.set(serviceToken, {
+        username: user.username,
+        role: user.role,
+      });
+
+      reply.send({ serviceToken, role: user.role });
     },
   );
 }
