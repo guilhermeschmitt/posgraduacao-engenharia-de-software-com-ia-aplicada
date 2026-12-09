@@ -1,4 +1,3 @@
-
 export const getCustomersTool = () => {
     const serviceToken = process.env.SERVICE_TOKEN;
     if (!serviceToken) {
@@ -9,8 +8,9 @@ export const getCustomersTool = () => {
         'customers-mcp': {
             transport: 'stdio' as const,
             command: 'npx',
+            // Runs the version pinned in package.json (node_modules/.bin); --no never downloads another one.
             // "args": ["-y", "--registry", "http://localhost:4873", "@erickwendel/ew-customers-mcp@latest"],
-            args: ['-y', '@erickwendel/ew-customers-mcp@latest'],
+            args: ['--no', 'ew-customers-mcp'],
             env: {
                 SERVICE_TOKEN: process.env.SERVICE_TOKEN as string,
             }

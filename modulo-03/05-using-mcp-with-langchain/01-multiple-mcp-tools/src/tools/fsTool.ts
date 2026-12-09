@@ -1,10 +1,10 @@
-
 export const getFSTool = () => {
     return {
         filesystem: {
             transport: 'stdio' as const,
             command: 'npx',
-            args: ['-y', '@modelcontextprotocol/server-filesystem', `${process.cwd()}/data`],
+            // Runs the version pinned in package.json (node_modules/.bin); --no never downloads another one.
+            args: ['--no', 'mcp-server-filesystem', `${process.cwd()}/data`],
         },
     }
 }

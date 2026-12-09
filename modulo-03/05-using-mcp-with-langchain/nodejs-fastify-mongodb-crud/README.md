@@ -1,53 +1,61 @@
 # CRUD Ops with Node.js, Fastify, and MongoDB using the Node.js Test Runner
 
-![Build Status](https://github.com/ErickWendel/nodejs-fastify-mongodb-crud/workflows/Run%20tests/badge.svg)
-
 ## Description
 
 This project demonstrates how to perform CRUD operations using Node.js with the Fastify framework and MongoDB. It includes unit tests that verify the functionality of the API endpoints and track code coverage.
 
 ## Getting Started
 
+> In this course this project is the **API** behind the customers MCP server (`@erickwendel/ew-customers-mcp`) used by the LangChain agent in [`../01-multiple-mcp-tools`](../01-multiple-mcp-tools). Dependencies were pinned so it can be reproduced later; see the notes below.
+
 ### Prerequisites
-- Docker and Docker compose
-- Node.js (version 20 or later)
-- MongoDB (local or cloud instance)
+- Docker and Docker Compose (v2, `docker compose`)
+- Node.js >= 20.19 (version used: see `.nvmrc`; the Docker image uses `node:24.20.0-alpine`)
 
 ### Installation
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/ErickWendel/nodejs-fastify-mongodb-crud.git
-   cd nodejs-fastify-mongodb-crud
-   ```
-
-2. Install the dependencies:
-   ```bash
-   npm ci
-   ```
-### Running Tests
-
-To run the tests and see code coverage, use:
 ```bash
-docker-compose up -d mongodb
-npm test
-```
-This will execute the tests defined in the project and provide a coverage report.
+# Use the project's Node version (optional, with nvm)
+nvm use
 
+# Install dependencies (exact versions from package-lock.json)
+npm ci
+```
+
+> Use `npm ci`, not `npm install`. Dependencies are pinned to exact versions: `fastify` `5.7.4`, `mongodb` `7.1.0`, `@fastify/jwt` `10.0.0`, `@fastify/rate-limit` `10.3.0` (dev: `cross-env` `10.1.0`). The MongoDB image is pinned to `mongo:9.0.8`.
+>
+> `npm audit` flags `fastify` 5.7.4 and `mongodb` 7.1.0 (fixed in later versions). It was kept at the course version; fine for local study, do not expose this API publicly.
+>
+> Scripts use `cross-env` to set `DB_NAME`/`NODE_ENV`, so they also work on Windows (cmd/PowerShell).
 
 ### Running the Project
 
-To initialize the MongoDB, run:
+`docker:infra:up` builds and starts **MongoDB and the API** (in a container, port 9999):
+
 ```bash
-docker-compose up -d mongodb
+npm run docker:infra:up
+curl http://localhost:9999/v1/health
 ```
 
-To initialize the project, run:
+To run the API locally instead (e.g. while debugging), start only MongoDB and then the app:
+
 ```bash
+npm run docker:infra:up:db
 npm start
 ```
-The server will start, and you can access the API on `http://localhost:9999` (or your specified port).
 
+The API listens on `http://localhost:9999`. Stop everything with `npm run docker:infra:down` (or `npm run docker:infra:cleanup` to also remove the data volume). The API container mounts this folder, so after changing dependencies run `npm run docker:infra:cleanup` and start again to rebuild its `node_modules` volume.
+
+### Running Tests
+
+The tests need MongoDB running (they use a random database name):
+
+```bash
+npm run docker:infra:up:db
+npm test
+```
+
+This will execute the tests and print a coverage report.
 
 ### Authentication & Authorization (RBAC)
 
