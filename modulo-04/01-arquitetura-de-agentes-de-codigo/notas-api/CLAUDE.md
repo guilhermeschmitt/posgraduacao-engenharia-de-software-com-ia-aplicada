@@ -14,7 +14,7 @@
 
 ## Estrutura
 - `src/domain`: tipos + schemas zod, sem IO
-- `src/store`: persistência in-memory atrás de interface
+- `src/store`: persistência SQLite (`node:sqlite`) atrás de interface
 - `src/service`: regras de negócio
 - `src/http`: borda HTTP
 - `src/cli.ts`: borda CLI
