@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+# o git executa o hook na raiz do repositório; o npm precisa rodar no notas-api
+cd "$(dirname "$0")/.."
+
+# commits que não tocam no notas-api passam direto
+if git diff --cached --quiet -- .; then
+  exit 0
+fi
+
+echo "pre-commit: typecheck..." && npm run typecheck
+echo "pre-commit: testes..." && npm run test

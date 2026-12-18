@@ -129,6 +129,20 @@ O título tem de 1 a 200 caracteres, sem contar espaços nas pontas.
 | 503 | `STORAGE_UNAVAILABLE` | Banco ilegível, ocupado ou indisponível |
 | 500 | `INTERNAL` | Erro não previsto |
 
+## Hook de pre-commit
+
+O [.githooks/pre-commit](.githooks/pre-commit) roda `npm run typecheck` e `npm test` antes de cada commit que altera o `notas-api`. Se um dos dois falhar, o commit é cancelado. Commits que não tocam no projeto passam direto.
+
+A ativação é local, então rode uma vez em cada clone, dentro de `notas-api` (bash ou PowerShell):
+
+```bash
+git config core.hooksPath "$(git rev-parse --show-prefix).githooks"
+```
+
+- O `core.hooksPath` vale para o repositório inteiro e substitui a pasta `.git/hooks`.
+- É preciso ter as dependências instaladas (`npm install`).
+- Os comandos verificam os arquivos como estão no disco, inclusive mudanças fora do stage.
+
 ## Estrutura do projeto
 
 ```text
