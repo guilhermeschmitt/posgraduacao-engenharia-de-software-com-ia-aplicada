@@ -28,5 +28,5 @@ inexistente é erro e não altera nada.
 
 ## Estado do grafo plan-and-execute
 
-`input`, `plan: string[]` (restante), `completed: { step, result }[]`, `response?`,
+`input`, `plan: string[]` (restante), `done: [passo, resultado][]`, `answer`,
 `trace` (acumulado por concatenação).

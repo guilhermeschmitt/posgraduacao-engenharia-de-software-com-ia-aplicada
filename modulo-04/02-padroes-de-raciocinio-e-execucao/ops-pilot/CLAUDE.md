@@ -16,9 +16,9 @@ Copiloto de plantão que gerencia alertas e incidentes de produção. A API é u
 | Comando | O que faz |
 | --- | --- |
 | `npm run dev` | executa `src/index.ts` |
-| `npm run arena` | executa `src/arena.ts` |
+| `npm run arena` | executa `src/arena/index.ts` |
 | `npm run bench` | executa `src/bench.ts` |
-| `npm test` | roda `src/**/*.test.ts` |
+| `npm test` | roda `tests/**/*.test.ts` |
 | `npm run typecheck` | `tsc --noEmit` |
 
 ## Convenções

@@ -36,7 +36,7 @@ desenvolvimento está com Node 24.20.0.
 
 | Princípio | Como o desenho atende | Status |
 | --- | --- | --- |
-| I. MVC | `arena.ts` e `agents/tools.ts` (controllers) → `services/` → `models/` | OK |
+| I. MVC | `arena/index.ts` e `agents/tools.ts` (controllers) → `services/` → `models/` | OK |
 | II. Núcleo puro | Trace, métricas, resposta de interrupção e argumentos da CLI são funções puras; banco, LLM e relógio ficam nas bordas | OK |
 | III. Validação | zod em variáveis de ambiente, flags, argumentos e saídas das ferramentas e saídas do planner/replanner | OK |
 | IV. Erros de domínio | Classes em `services/errors.ts`, traduzidas em observação na ferramenta e em mensagem na arena | OK |
@@ -74,27 +74,27 @@ specs/001-reasoning-core/
 src/
 ├── models/
 │   ├── database.ts            # existe
-│   ├── seed.ts                # existe (+ seed.test.ts)
+│   ├── seed.ts                # existe (teste em tests/models/seed.test.ts)
 ├── services/
 │   ├── errors.ts              # erros de domínio
-│   └── ops-service.ts         # listar alertas, abrir e resolver incidente (+ teste)
+│   └── ops-service.ts         # listar alertas, abrir e resolver incidente (teste em tests/)
 ├── agents/
 │   ├── types.ts               # ReasoningStrategy, TraceEvent, Metrics
-│   ├── trace.ts               # mensagens → eventos e formatação, puras (+ teste)
+│   ├── trace.ts               # mensagens → eventos e formatação, puras (teste em tests/)
 │   ├── llm-counter.ts         # callback que conta chamadas
-│   ├── model.ts               # fábrica única do modelo (+ teste)
-│   ├── tools.ts               # ferramentas LangChain sobre o service (+ teste)
-│   ├── react.ts               # estratégia ReAct (+ teste)
-│   ├── plan-and-execute.ts    # grafo planner/executor/replanner (+ teste)
-│   └── testing/fake-model.ts  # modelo falso roteirizado para os testes
-├── arena.ts                   # CLI (borda)
-├── arena-runner.ts            # laço da arena com dependências injetadas (+ teste)
-├── arena-args.ts              # parse e validação das flags, puro (+ teste)
+│   ├── model.ts               # fábrica única do modelo (teste em tests/)
+│   ├── tools.ts               # ferramentas LangChain sobre o service (teste em tests/)
+│   ├── react.ts               # estratégia ReAct (teste em tests/)
+│   ├── plan-execute.ts    # grafo planner/executor/replanner (teste em tests/)
+├── arena/
+│   ├── index.ts               # CLI (borda)
+│   ├── runner.ts              # laço da arena com dependências injetadas (teste em tests/arena/)
+│   └── args.ts                # parse e validação das flags, puro (teste em tests/arena/)
 ├── seed.ts                    # existe
 └── index.ts                   # inalterado
 ```
 
-**Structure Decision**: projeto único, testes ao lado do código (`src/**/*.test.ts`, como o
+**Structure Decision**: projeto único, testes em `tests/`, espelhando `src/` (`tests/**/*.test.ts`, como o
 `npm test` já espera).
 
 ## Complexity Tracking

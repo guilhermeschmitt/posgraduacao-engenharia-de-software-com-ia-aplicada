@@ -5,10 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "tsx --env-file-if-exists=.env src/index.ts",
-    "arena": "tsx --env-file-if-exists=.env src/arena.ts",
+    "arena": "tsx --env-file-if-exists=.env src/arena/index.ts",
     "seed": "tsx src/seed.ts",
     "bench": "tsx --env-file-if-exists=.env src/bench.ts",
-    "test": "node --import tsx --test \"src/**/*.test.ts\"",
+    "test": "node --import tsx --test \"tests/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -15,7 +15,7 @@
 - **Motivo**: verificado com modelo falso em 2026-12-19: o middleware permite exatamente N chamadas
   e encerra sem exceção. Sem `recursionLimit`, o padrão estoura antes (6 chamadas com limite 50).
 - **Interrupção**: o middleware acrescenta uma `AIMessage` própria, em inglês. Ela é detectada por
-  haver mais `AIMessage` do que chamadas ao modelo, e trocada pela resposta de interrupção.
+  haver mais `AIMessage` do que o limite, e trocada pela resposta de interrupção.
 - **Alternativa**: só `recursionLimit` e capturar `GraphRecursionError`: depende do número de nós
   internos do grafo.
 
@@ -36,6 +36,8 @@
   mais amplo entre os modelos do OpenRouter.
 - **Alternativas**: executor com uma única chamada (não encadeia ferramentas); `jsonSchema` (nem
   todo modelo aceita).
+- **Prompts**: planner e replanner recebem a lista de ferramentas, e o replanner recebe as ações
+  executadas. Sem isso, o modelo real afirmou uma ação não feita e negou uma ferramenta existente.
 - **Passos**: executa `min(maxIterations, 8)`. Se sobrar plano, a resposta é composta por função
   pura, sem chamada extra, listando o que ficou pendente.
 

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createDatabase } from './database.js';
-import { seedDatabase } from './seed.js';
+import { createDatabase } from '../../src/models/database.js';
+import { seedDatabase } from '../../src/models/seed.js';
 
 test('seed grava 5 serviços e 6 alertas, sem duplicar ao repetir', async () => {
   const db = createDatabase();
