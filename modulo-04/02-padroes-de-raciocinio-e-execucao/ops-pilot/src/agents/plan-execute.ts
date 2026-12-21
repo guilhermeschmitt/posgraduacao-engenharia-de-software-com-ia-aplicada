@@ -49,7 +49,13 @@ const PlanState = Annotation.Root({
 
 type State = typeof PlanState.State;
 
-export function createPlanAndExecuteStrategy({ model, tools, maxIterations }: StrategyOptions): ReasoningStrategy {
+/** `replanner: false` executa o plano inicial sem revisão (padrão: true). */
+export function createPlanAndExecuteStrategy({
+  model,
+  tools,
+  maxIterations,
+  replanner: useReplanner = true,
+}: StrategyOptions & { replanner?: boolean }): ReasoningStrategy {
   const maxSteps = Math.min(maxIterations, MAX_PLAN_STEPS);
   // Derivado das próprias ferramentas, para planner e replanner não divergirem delas.
   const toolList = `Ferramentas disponíveis:\n${tools.map((item) => `- ${item.name}: ${item.description}`).join('\n')}`;
@@ -88,6 +94,15 @@ export function createPlanAndExecuteStrategy({ model, tools, maxIterations }: St
     return { done: [[current, result] satisfies Done], trace: events };
   }
 
+  /** Sem replanner: segue o plano inicial; a resposta é o resultado do último passo. */
+  function advance(state: State) {
+    const remaining = state.plan.slice(1);
+    if (remaining.length > 0 && state.done.length < maxSteps) return { plan: remaining };
+
+    const response = remaining.length === 0 ? state.done.at(-1)![1] : composeInterrupted(state.done, remaining, maxSteps);
+    return { plan: remaining, answer: response, trace: [{ type: 'answer', content: response } satisfies TraceEvent] };
+  }
+
   async function replan(state: State, config: RunnableConfig) {
     const actions = formatTrace(state.trace.filter((event) => event.type === 'action' || event.type === 'observation'));
     const context = `Pedido original: ${state.input}\nPassos executados:\n${describe(state.done)}\nAções executadas:\n${actions || '(nenhuma)'}\nPassos restantes: ${JSON.stringify(state.plan.slice(1))}`;
@@ -111,7 +126,7 @@ export function createPlanAndExecuteStrategy({ model, tools, maxIterations }: St
   const graph = new StateGraph(PlanState)
     .addNode('planner', plan)
     .addNode('executor', execute)
-    .addNode('replanner', replan)
+    .addNode('replanner', useReplanner ? replan : advance)
     .addEdge(START, 'planner')
     .addEdge('planner', 'executor')
     .addEdge('executor', 'replanner')

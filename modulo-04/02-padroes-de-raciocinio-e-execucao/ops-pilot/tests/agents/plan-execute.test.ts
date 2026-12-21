@@ -76,3 +76,37 @@ test('passo que não converge para em 3 chamadas e segue para a revisão', async
   assert.equal(result.metrics.llmCalls, 5);
   assert.match(result.answer, /Passo interrompido após 3 chamadas/);
 });
+
+test('sem replanner: executa o plano inicial sem revisão e responde com o último passo', async () => {
+  const model = new FakeModel([
+    reply({ steps: ['listar', 'abrir'] }),
+    callTool('list_alerts', {}),
+    reply('3 alertas'),
+    callTool('open_incident', { title: 'Erros 5xx', service: 'payments', severity: 'critical' }),
+    reply('incidente 1 aberto; sobraram 2'),
+  ]);
+  const result = await createPlanAndExecuteStrategy({
+    model,
+    tools: createTools(db),
+    maxIterations: 8,
+    replanner: false,
+  }).run('pedido');
+
+  assert.deepEqual(types(result.trace), ['plan', 'action', 'observation', 'action', 'observation', 'answer']);
+  assert.equal(result.answer, 'incidente 1 aberto; sobraram 2');
+  assert.equal(result.metrics.llmCalls, 1 + 2 + 2);
+  assert.equal(await db.Incident.count(), 1);
+});
+
+test('sem replanner: o limite de passos ainda vale e os pendentes são informados', async () => {
+  const model = new FakeModel((call) => (call === 0 ? reply({ steps: ['a', 'b', 'c'] }) : reply(`feito ${call}`)));
+  const result = await createPlanAndExecuteStrategy({
+    model,
+    tools: createTools(db),
+    maxIterations: 2,
+    replanner: false,
+  }).run('pedido');
+
+  assert.equal(result.metrics.llmCalls, 1 + 2);
+  assert.match(result.answer, /limite de 2 passos[\s\S]*- c/);
+});

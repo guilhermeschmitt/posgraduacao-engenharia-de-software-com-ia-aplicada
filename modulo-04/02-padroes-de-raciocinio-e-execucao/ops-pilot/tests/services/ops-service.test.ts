@@ -3,7 +3,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { createDatabase, type Database } from '../../src/models/database.js';
 import { seedDatabase } from '../../src/models/seed.js';
 import { IncidentAlreadyResolvedError, IncidentNotFoundError, ServiceNotFoundError } from '../../src/services/errors.js';
-import { listAlerts, openIncident, resolveIncident } from '../../src/services/ops-service.js';
+import { listAlerts, listIncidents, openIncident, resolveIncident } from '../../src/services/ops-service.js';
 
 let db: Database;
 beforeEach(async () => {
@@ -31,4 +31,14 @@ test('erros não alteram dados', async () => {
   await assert.rejects(openIncident(db, { title: 'x', service: 'nao-existe', severity: 'low' }), ServiceNotFoundError);
   await assert.rejects(resolveIncident(db, 99), IncidentNotFoundError);
   assert.equal(await db.Incident.count(), 0);
+});
+
+test('listIncidents devolve os incidentes por id, com o estado atual', async () => {
+  assert.deepEqual(await listIncidents(db), []);
+  await openIncident(db, { title: 'a', service: 'payments', severity: 'low' });
+  await openIncident(db, { title: 'b', service: 'search', severity: 'high' });
+  await resolveIncident(db, 1);
+
+  const incidents = await listIncidents(db);
+  assert.deepEqual(incidents.map((i) => [i.id, i.service, i.status]), [[1, 'payments', 'resolved'], [2, 'search', 'open']]);
 });

@@ -31,6 +31,11 @@ async function findIncident({ Incident, Service }: Database, id: number): Promis
   return incidentSchema.parse(toPlain(row));
 }
 
+export async function listIncidents({ Incident, Service }: Database): Promise<IncidentView[]> {
+  const rows = await Incident.findAll({ include: { model: Service, as: 'service' }, order: [['id', 'ASC']] });
+  return rows.map((row) => incidentSchema.parse(toPlain(row)));
+}
+
 export async function openIncident(
   db: Database,
   input: { title: string; service: string; severity: Severity },
