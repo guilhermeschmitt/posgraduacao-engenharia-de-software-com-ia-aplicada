@@ -20,10 +20,11 @@ export async function runArena({ input, strategies, factories, createDb, write }
     let db: Database | undefined;
     try {
       db = await createDb();
-      const { answer, trace, metrics } = await factories[name](db).run(input);
+      const { answer, trace, metrics, reflection } = await factories[name](db).run(input);
       write(formatTrace(trace));
       write(`\nResposta: ${answer}`);
       write(`llmCalls: ${metrics.llmCalls} | latencyMs: ${metrics.latencyMs}`);
+      if (reflection) write(`aprovada: ${reflection.approved ? 'sim' : 'não'} | reflexões: ${reflection.reflections}`);
     } catch (error) {
       exitCode = 1;
       write(`Falha na estratégia: ${error instanceof Error ? error.message : String(error)}`);

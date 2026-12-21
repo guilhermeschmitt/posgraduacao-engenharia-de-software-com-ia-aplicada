@@ -26,7 +26,10 @@ const failing = (): ReasoningStrategy => ({
   run: () => Promise.reject(new Error('provedor fora')),
 });
 
-const arena = async (factories: Parameters<typeof runArena>[0]['factories']) => {
+type Factories = Parameters<typeof runArena>[0]['factories'];
+
+const arena = async (simple: Pick<Factories, 'react' | 'plan-and-execute'>) => {
+  const factories: Factories = { ...simple, 'reflect:react': counting, 'reflect:plan-and-execute': counting };
   const output: string[] = [];
   const code = await runArena({
     input: 'x',
@@ -52,4 +55,20 @@ test('falha de uma estratégia não impede as demais', async () => {
   assert.equal(code, 1);
   assert.match(output, /provedor fora/);
   assert.match(output, /Resposta: incidentes: 1/);
+});
+
+test('imprime aprovação e reflexões quando o resultado vem da camada Reflection', async () => {
+  const reflecting = (): ReasoningStrategy => ({
+    name: 'reflect:react',
+    run: async () => ({
+      answer: 'ok',
+      trace: [{ type: 'answer', content: 'ok' }],
+      metrics: { llmCalls: 4, latencyMs: 9 },
+      reflection: { approved: false, reflections: 2 },
+    }),
+  });
+  const { output } = await arena({ react: counting, 'plan-and-execute': reflecting });
+
+  assert.match(output, /aprovada: não \| reflexões: 2/);
+  assert.equal(output.match(/aprovada:/g)?.length, 1);
 });

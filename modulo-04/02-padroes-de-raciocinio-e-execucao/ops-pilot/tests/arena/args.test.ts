@@ -34,3 +34,21 @@ test('recusa argumentos inválidos indicando os valores aceitos', () => {
     );
   }
 });
+
+test('aceita as variantes com reflexão sem mudar o padrão', () => {
+  assert.deepEqual(
+    parseArenaArgs(['--strategies', 'react,reflect:react,reflect:plan-and-execute', 'oi']).strategies,
+    ['react', 'reflect:react', 'reflect:plan-and-execute'],
+  );
+  assert.deepEqual(parseArenaArgs(['oi']).strategies, ['react', 'plan-and-execute']);
+});
+
+test('recusa variante de reflexão desconhecida ou repetida e lista os valores aceitos', () => {
+  for (const strategies of ['reflect:foo', 'reflect:react,reflect:react', 'reflect:']) {
+    assert.throws(
+      () => parseArenaArgs(['--strategies', strategies, 'x']),
+      (error: unknown) =>
+        error instanceof ArenaArgsError && /reflect:react/.test(error.message) && /reflect:plan-and-execute/.test(error.message),
+    );
+  }
+});

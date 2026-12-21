@@ -9,7 +9,10 @@ export type TraceEvent =
 
 export type Metrics = { llmCalls: number; latencyMs: number };
 
-export type RunResult = { answer: string; trace: TraceEvent[]; metrics: Metrics };
+/** Preenchido só pela camada Reflection. `reflections` = regenerações feitas. */
+export type ReflectionInfo = { approved: boolean; reflections: number };
+
+export type RunResult = { answer: string; trace: TraceEvent[]; metrics: Metrics; reflection?: ReflectionInfo };
 
 export interface ReasoningStrategy {
   readonly name: string;

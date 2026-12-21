@@ -1,7 +1,9 @@
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 
-export const STRATEGY_NAMES = ['react', 'plan-and-execute'] as const;
+export const STRATEGY_NAMES = ['react', 'plan-and-execute', 'reflect:react', 'reflect:plan-and-execute'] as const;
+/** Padrão: as simples; a reflexão custa mais chamadas e é opt-in. */
+export const DEFAULT_STRATEGIES = ['react', 'plan-and-execute'] as const;
 export type StrategyName = (typeof STRATEGY_NAMES)[number];
 
 export class ArenaArgsError extends Error {
@@ -27,7 +29,7 @@ function read(argv: string[]) {
       args: argv,
       allowPositionals: true,
       options: {
-        strategies: { type: 'string', default: STRATEGY_NAMES.join(',') },
+        strategies: { type: 'string', default: DEFAULT_STRATEGIES.join(',') },
         'max-iterations': { type: 'string', default: '8' },
       },
     });

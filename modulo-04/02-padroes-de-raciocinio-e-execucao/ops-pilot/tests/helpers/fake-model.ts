@@ -29,7 +29,7 @@ export class FakeModel extends BaseChatModel {
     return this;
   }
 
-  async _generate(): Promise<ChatResult> {
+  async _generate(_messages?: BaseMessage[]): Promise<ChatResult> {
     const index = this.calls++;
     const message = typeof this.script === 'function' ? this.script(index) : this.script[index];
     if (!message) throw new Error(`Roteiro esgotado na chamada ${index + 1}`);

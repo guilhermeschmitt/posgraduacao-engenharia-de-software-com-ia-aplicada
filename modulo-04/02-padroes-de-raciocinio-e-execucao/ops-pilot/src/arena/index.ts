@@ -1,6 +1,7 @@
 import { createModel, ModelConfigError } from '../agents/model.js';
 import { createPlanAndExecuteStrategy } from '../agents/plan-execute.js';
 import { createReactStrategy } from '../agents/react.js';
+import { withReflection } from '../agents/reflection.js';
 import { createTools } from '../agents/tools.js';
 import { ArenaArgsError, parseArenaArgs } from './args.js';
 import { runArena } from './runner.js';
@@ -18,6 +19,8 @@ try {
     factories: {
       react: (db) => createReactStrategy(options(db)),
       'plan-and-execute': (db) => createPlanAndExecuteStrategy(options(db)),
+      'reflect:react': (db) => withReflection(createReactStrategy(options(db)), { model }),
+      'reflect:plan-and-execute': (db) => withReflection(createPlanAndExecuteStrategy(options(db)), { model }),
     },
     createDb: async () => {
       const db = createDatabase();
