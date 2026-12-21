@@ -18,6 +18,7 @@ Copiloto de plantão que gerencia alertas e incidentes de produção. A API é u
 | `npm run dev` | executa `src/index.ts` |
 | `npm run arena` | executa `src/arena/index.ts` |
 | `npm run bench` | executa `src/bench.ts` |
+| `npm run serve` | sobe a API (`POST /chat`) em `src/http/main.ts` |
 | `npm test` | roda `tests/**/*.test.ts` |
 | `npm run typecheck` | `tsc --noEmit` |
 

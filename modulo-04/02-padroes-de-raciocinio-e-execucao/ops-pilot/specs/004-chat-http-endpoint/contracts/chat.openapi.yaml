@@ -1,0 +1,62 @@
+openapi: 3.1.0
+info: { title: OpsPilot chat, version: 1.0.0 }
+paths:
+  /chat:
+    post:
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message: { type: string, minLength: 1 }
+                strategy: { type: string, default: react, examples: [react, plan-and-execute] }
+                reflect: { type: boolean, default: false }
+      responses:
+        '200':
+          description: Execução concluída
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [answer, trace, metrics]
+                properties:
+                  answer: { type: string }
+                  trace: { type: array, items: { type: object } }
+                  metrics:
+                    type: object
+                    required: [llmCalls, latencyMs]
+                    properties:
+                      llmCalls: { type: integer }
+                      latencyMs: { type: number }
+        '400':
+          description: Corpo inválido
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [issues]
+                properties:
+                  issues: { type: array, items: { type: object, properties: { path: { type: array }, message: { type: string } } } }
+        '422':
+          description: Estratégia desconhecida
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [error, available]
+                properties:
+                  error: { type: string }
+                  available: { type: array, items: { type: string } }
+        '504':
+          description: Execução passou de 180 s
+          content:
+            application/json:
+              schema: { type: object, properties: { error: { type: string } } }
+        '500':
+          description: Erro inesperado
+          content:
+            application/json:
+              schema: { type: object, properties: { error: { type: string } } }

@@ -8,6 +8,7 @@
     "arena": "tsx --env-file-if-exists=.env src/arena/index.ts",
     "seed": "tsx src/seed.ts",
     "bench": "tsx --env-file-if-exists=.env src/bench.ts",
+    "serve": "tsx --env-file-if-exists=.env src/http/main.ts",
     "test": "node --import tsx --test \"tests/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
